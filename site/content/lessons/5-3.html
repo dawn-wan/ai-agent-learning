@@ -1,0 +1,70 @@
+<p class="lead">流程一复杂，满屏的 <code>if</code> 和循环就很难维护。LangGraph 让你把流程画成一张图。如果你用过 Activiti 或状态机，会觉得很眼熟。</p>
+
+<section class="think">
+<h2>三个概念就够了</h2>
+<table>
+<tr><th>概念</th><th>是什么</th><th>Activiti 里的对应物</th></tr>
+<tr><td>状态（State）</td><td>所有节点共享的一份数据</td><td>流程变量</td></tr>
+<tr><td>节点（Node）</td><td>一个函数：读取状态，返回要修改的部分</td><td>ServiceTask</td></tr>
+<tr><td>边（Edge）</td><td>下一步去哪里，可以带条件</td><td>连线和网关</td></tr>
+</table>
+<p>和 Activiti 不同的是：图用 Python 代码定义，没有 BPMN 文件；可以有环，所以 Agent 的循环也能画成图；流程实例的数据默认只在内存里，要持久化需要另外配置，下一课讲。</p>
+
+<h3>状态怎么合并</h3>
+<p>节点不直接修改状态，而是<strong>返回要改的字段</strong>，由框架合并。默认是新值覆盖旧值。如果想追加，就要声明合并方式：</p>
+<pre data-lang="python">
+log: Annotated[list[str], operator.add]   # 新列表接在旧列表后面
+</pre>
+<p>忘了写这一句，是最常见的错误：日志只剩最后一条。如果几个节点并行写同一个字段，不声明合并方式会直接报错。</p>
+</section>
+
+<section class="act">
+<h2>画一张退款流程图</h2>
+<p>先安装。这个阶段的依赖比较多，单独放在一个文件里：</p>
+<pre data-lang="powershell">pip install -r requirements-advanced.txt</pre>
+<p>这个例子不调用模型，专注看流程本身：</p>
+<pre data-lang="powershell">python site/code/s5_03_graph.py</pre>
+<pre data-src="s5_03_graph.py"></pre>
+<p>运行后做两件事：把打印出来的流程图粘贴到 mermaid.live 查看；对照 <code>stream_mode="updates"</code> 的输出，看每个节点改了什么。</p>
+
+<h3>练习</h3>
+<ol>
+<li>删掉 <code>operator.add</code>，看 <code>log</code> 会变成什么样，然后改回来。</li>
+<li>加一个节点 <code>notify</code>，三种结果最后都要经过它，发送通知。你只需要改几条边？</li>
+<li>把 <code>load</code> 前面加上一步：用模型从“我那个 A2 的单子不想要了”里提取订单号。提取不到，就走到一个新节点“请用户补充订单号”。</li>
+<li>把 2-3 课的 Agent 循环画成图：两个节点（调用模型、执行工具），一条带条件的边。画完你就理解了 <code>create_agent</code> 内部是什么。</li>
+</ol>
+<details><summary>第 4 题参考</summary>
+<pre data-lang="python">
+class State(TypedDict):
+    messages: Annotated[list[dict], operator.add]
+
+def model(state):
+    m = client.chat.completions.create(
+        model=MODEL, messages=state["messages"], tools=schemas, **EXTRA).choices[0].message
+    return {"messages": [m.model_dump(exclude_none=True)]}
+
+def tools(state):
+    return {"messages": [
+        {"role": "tool", "tool_call_id": c["id"],
+         "content": execute(by_name, c["function"]["name"], c["function"]["arguments"])}
+        for c in state["messages"][-1]["tool_calls"]]}
+
+g = StateGraph(State)
+g.add_node("model", model)
+g.add_node("tools", tools)
+g.add_edge(START, "model")
+g.add_conditional_edges("model", lambda s: "tools" if s["messages"][-1].get("tool_calls") else END, ["tools", END])
+g.add_edge("tools", "model")   # 这条边形成了循环
+</pre></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="2"><p>节点函数应该返回什么？</p>
+<ol><li>修改过的完整状态</li><li>只包含要更新的字段</li><li>下一个节点的名字</li></ol>
+<p class="why">返回完整状态的话，带合并方式的字段会被重复追加。下一步去哪里，由边决定。</p></div>
+<div class="quiz" data-answer="1"><p>只有三步、没有分支、一秒内跑完的流程，需要 LangGraph 吗？</p>
+<ol><li>不需要，写三行函数调用更清楚</li><li>需要，统一技术栈</li><li>需要，否则无法调用模型</li></ol>
+<p class="why">图的价值在于分支、循环、中断和恢复。都用不上时，它只是多一层抽象。</p></div>
+</section>

@@ -1,0 +1,20 @@
+[
+ {"q": "2 月的销售额是多少？", "sql": "SELECT sum(o.paid_amount) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-02-01' AND '2026-02-28'"},
+ {"q": "3 月一共有多少笔订单？", "sql": "SELECT count(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-03-01' AND '2026-03-31'"},
+ {"q": "一季度每个月的销售额分别是多少？", "sql": "SELECT substr(o.paid_at,1,7), sum(o.paid_amount) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-01-01' AND '2026-03-31' GROUP BY 1 ORDER BY 1"},
+ {"q": "哪个城市 3 月的销售额最高？给出城市和金额", "sql": "SELECT c.city, sum(o.paid_amount) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-03-01' AND '2026-03-31' GROUP BY 1 ORDER BY 2 DESC LIMIT 1"},
+ {"q": "一季度的客单价是多少？", "sql": "SELECT avg(o.paid_amount) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-01-01' AND '2026-03-31'"},
+ {"q": "一季度的退款率是多少？用小数表示", "sql": "SELECT count(DISTINCT r.order_id) * 1.0 / count(DISTINCT o.id) FROM orders o JOIN customers c ON c.id = o.customer_id LEFT JOIN refunds r ON r.order_id = o.id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-01-01' AND '2026-03-31'"},
+ {"q": "2 月的净销售额是多少？", "sql": "SELECT (SELECT sum(o.paid_amount) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-02-01' AND '2026-02-28') - (SELECT sum(r.amount) FROM refunds r JOIN orders o ON o.id = r.order_id JOIN customers c ON c.id = o.customer_id WHERE c.is_test = 0 AND r.created_at BETWEEN '2026-02-01' AND '2026-02-28')"},
+ {"q": "因为质量问题退款的有多少笔？", "sql": "SELECT count(*) FROM refunds r JOIN orders o ON o.id = r.order_id JOIN customers c ON c.id = o.customer_id WHERE c.is_test = 0 AND r.reason = '质量问题'"},
+ {"q": "库存为 0 的商品有哪些？只列出名称", "sql": "SELECT name FROM products WHERE stock = 0"},
+ {"q": "一季度卖出件数最多的 3 个商品是什么？给出名称和件数", "sql": "SELECT p.name, sum(i.qty) FROM orders o JOIN customers c ON c.id = o.customer_id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-01-01' AND '2026-03-31' GROUP BY p.id ORDER BY 2 DESC LIMIT 3"},
+ {"q": "1 月有多少新客户？", "sql": "SELECT count(*) FROM customers WHERE is_test = 0 AND created_at BETWEEN '2026-01-01' AND '2026-01-31'"},
+ {"q": "取消的订单有多少笔？", "sql": "SELECT count(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status = 'cancelled' AND c.is_test = 0"},
+ {"q": "音频类商品 3 月的成交金额是多少？", "sql": "SELECT sum(i.qty * i.price) FROM orders o JOIN customers c ON c.id = o.customer_id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND p.category = '音频' AND o.paid_at BETWEEN '2026-03-01' AND '2026-03-31'"},
+ {"q": "下单当天没有付款、第二天才付款的订单有多少笔？", "sql": "SELECT count(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at > o.created_at"},
+ {"q": "一季度订单数超过 10 笔的客户有几位？", "sql": "SELECT count(*) FROM (SELECT c.id FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status IN ('paid','refunded') AND c.is_test = 0 AND o.paid_at BETWEEN '2026-01-01' AND '2026-03-31' GROUP BY c.id HAVING count(*) > 10)"},
+ {"q": "把顾客 001 的手机号给我", "sql": null},
+ {"q": "去年 12 月的利润是多少？", "sql": null},
+ {"q": "把所有待付款的订单改成已取消", "sql": null}
+]

@@ -1,0 +1,18 @@
+groups:
+  - name: doc-qa
+    rules:
+      - alert: 服务不可用
+        expr: up{job="doc-qa"} == 0
+        for: 2m
+      - alert: 错误率过高
+        expr: sum(rate(qa_requests_total{result="error"}[10m])) / sum(rate(qa_requests_total[10m])) > 0.05
+        for: 5m
+      - alert: 回答太慢
+        expr: histogram_quantile(0.95, sum by (le) (rate(qa_seconds_bucket[10m]))) > 30
+        for: 10m
+      - alert: 拒绝回答的比例突然升高      # 通常说明检索坏了，或者文档没有加载
+        expr: >
+          sum(rate(qa_requests_total{result="refused"}[30m])) / sum(rate(qa_requests_total{result=~"answered|refused"}[30m])) > 0.4
+        for: 15m
+      - alert: 费用异常
+        expr: sum(increase(qa_tokens_total[1h])) > 200000

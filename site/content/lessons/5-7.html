@@ -1,0 +1,58 @@
+<p class="lead">阶段项目：给它一个题目，它拆解问题、并行查资料、找出互相矛盾的数字，请你审核，然后写出报告。</p>
+
+<section class="think">
+<h2>难点在于“资料会撒谎”</h2>
+<p><code>site/code/data/research</code> 里有 5 份关于“共享雨伞”的虚构资料。它们<strong>故意互相矛盾</strong>：企业宣传稿说年丢失率 5%，管理部门的台账算出来是 23%；一边说满意度 96%，另一边调查只有 64%。还有一篇文章的关键数字没有说明来源。</p>
+<p>差的报告会挑一个数字写进去，或者取个平均。好的报告会<strong>把矛盾摆出来</strong>，说明哪一方更可信、为什么。</p>
+
+<h3>流程</h3>
+<pre data-lang="text">
+拆解问题 ──► 调研（每个问题一个，并行） ──► 交叉核对 ──► 人工审核 ──► 写报告
+    ▲                                                        │
+    └──────────────── 有意见，补充调研 ◄──────────────────────┘
+</pre>
+<p>先想清楚每一步该用什么：</p>
+<ul>
+<li>拆解问题、摘录事实、找矛盾、写作：用模型。</li>
+<li><strong>核对引文是否真实：用代码</strong>，直接复用 4-6 课的方法。</li>
+<li>决定数字可不可信：人来拍板。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>自己实现一遍</h2>
+<ol>
+<li>用 5-3 课的方法画出图，节点先返回假数据，把流程跑通。</li>
+<li>实现调研节点。数量由计划决定，所以要用 <code>Send</code> 动态派发，相当于在运行时决定开几个并行分支。</li>
+<li>加上引文核对，不通过的事实直接丢弃。</li>
+<li>加上人工审核：能通过，也能提意见打回重做。</li>
+<li>写报告。提示词里要求每个数字都注明出处，矛盾的数字必须同时列出。</li>
+</ol>
+<div class="note"><p><strong>先写结构测试。</strong>流程的正确性不依赖模型：没有审核就不会写报告；打回之后会重新审核；编造的事实进不了报告。这些都能用假数据测，不花钱。</p></div>
+<pre data-lang="powershell">python site/code/s5_07_test_report.py</pre>
+<details><summary>测试代码</summary><pre data-src="s5_07_test_report.py"></pre></details>
+</section>
+
+<section class="observe">
+<h2>验收</h2>
+<pre data-lang="powershell">python site/code/s5_07_report.py start "临江市适合再开一家共享雨伞公司吗？"</pre>
+<pre data-lang="powershell">python site/code/s5_07_report.py redo "补充用户不满的原因"</pre>
+<pre data-lang="powershell">python site/code/s5_07_report.py ok</pre>
+<ul>
+<li>找出了丢失率（5% 和 23%）和满意度（96% 和 64%）两处矛盾，并说明了理由。</li>
+<li>指出“一年收入约 30 元”没有来源，不能当作依据。</li>
+<li>报告里随便抽 5 个数字，都能在资料中找到原文。</li>
+<li>审核时关掉终端，重新打开，仍然能继续。</li>
+<li>“还不知道什么”这一节是认真写的，比如调查没有覆盖商圈用户。</li>
+</ul>
+<details><summary>参考实现（自己做完再看）</summary><pre data-src="s5_07_report.py"></pre></details>
+
+<h3>可以继续扩展</h3>
+<p>把资料来源换成真实的网页搜索：接一个搜索服务的 API，把调研节点换成“搜索、读网页、摘录”。这时要加上两条规则：网页内容一律视为不可信的资料；每条事实保存网址和访问日期。</p>
+<div class="quiz" data-answer="3"><p>为什么调研节点返回的是“事实加原文”，而不是一段总结？</p>
+<ol><li>为了节省 token</li><li>模型不擅长总结</li><li>这样才能用代码核对真假，交叉核对时也能看到原始数字</li></ol>
+<p class="why">总结一旦写成，数字的来源就丢了，后面的步骤再也无法核实。</p></div>
+<div class="quiz" data-answer="1"><p>人工审核放在写报告之前，而不是之后，好处是什么？</p>
+<ol><li>发现事实有问题时，不用重写整篇报告，审核的内容也更少</li><li>报告可以写得更长</li><li>模型会更认真</li></ol>
+<p class="why">人的注意力最贵。让人审核最关键、最短的那部分内容。</p></div>
+</section>

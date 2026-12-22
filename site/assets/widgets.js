@@ -43,6 +43,83 @@ window.WIDGETS = {
     draw();
   },
 
+  // 5-1：回答几个问题，得到结构建议
+  "chooser"(el) {
+    const QUESTIONS = [
+      ["一次模型调用（配合资料或示例）就能做好吗？", "single"],
+      ["步骤能事先写清楚吗？", "workflow"],
+      ["走错了能发现，并且能挽回吗？", null],
+      ["结果的价值，值得多花几倍的时间和费用吗？", null]
+    ];
+    const RESULTS = {
+      single: ["一次调用就够了", "把提示词和资料准备好，加上结构化输出和校验。先上线，再看哪里不够。"],
+      workflow: ["用工作流", "步骤写在代码里，模型只负责其中需要理解语言的几步。稳定，容易测试，费用好预估。"],
+      guard: ["先不要放手", "走错了发现不了，或者挽回不了，就不该让它自己决定。改成工作流，或者让它只给建议，由人来执行。"],
+      cheap: ["把范围缩小，改用工作流", "价值撑不起成本。挑出最常见的几种情况写成固定流程，其余转人工。"],
+      agent: ["适合用 Agent", "路径无法预先确定，风险可控，也值得投入。记得加上步数上限、审批和评测。"]
+    };
+    let answers = [];
+    const result = () => {
+      if (answers[0] === true) return "single";
+      if (answers[1] === true) return "workflow";
+      if (answers[2] === false) return "guard";
+      if (answers[3] === false) return "cheap";
+      return answers.length === 4 ? "agent" : null;
+    };
+    el.className = "widget";
+    el.innerHTML = `<div class="widget-head"><p>想一个你手上的任务，依次回答</p></div><div class="widget-body" aria-live="polite"></div><div class="widget-controls"></div>`;
+    const draw = () => {
+      const r = result(), n = answers.length;
+      el.querySelector(".widget-body").innerHTML = answers.map((a, i) => `<div class="step step-wide s-think"><b>${a ? "是" : "否"}</b><p>${QUESTIONS[i][0]}</p></div>`).join("")
+        + (r ? `<div class="step step-wide s-obs"><b>建议</b><p><strong>${RESULTS[r][0]}</strong><br>${RESULTS[r][1]}</p></div>` : `<div class="step step-wide s-act"><b>第 ${n + 1} 问</b><p>${QUESTIONS[n][0]}</p></div>`);
+      el.querySelector(".widget-controls").innerHTML = r
+        ? `<button type="button" class="btn" data-v="reset">重来</button>`
+        : `<button type="button" class="btn btn-main" data-v="yes">是</button><button type="button" class="btn" data-v="no">否</button>${n ? '<button type="button" class="btn" data-v="back">上一问</button>' : ""}`;
+    };
+    el.querySelector(".widget-controls").addEventListener("click", e => {
+      const v = e.target.closest("[data-v]")?.dataset.v;
+      if (!v) return;
+      if (v === "reset") answers = [];
+      else if (v === "back") answers.pop();
+      else answers.push(v === "yes");
+      draw();
+    });
+    draw();
+  },
+
+  // 10-4：容量与成本估算。所有数字都由使用者自己填，单价只是占位
+  "cost-calculator"(el) {
+    const FIELDS = [
+      ["talks", "每天的对话数", 20000], ["turns", "每次对话的提问数", 4], ["calls", "每个提问调用模型的次数", 2.5],
+      ["input", "每次调用的输入 token", 4000], ["output", "每次调用的输出 token", 250], ["cached", "输入命中缓存的比例（%）", 50],
+      ["priceIn", "输入单价（元/百万 token）", 2], ["priceHit", "命中缓存的单价", 0.4], ["priceOut", "输出单价", 8],
+      ["peak", "最忙的一小时占全天（%）", 15], ["seconds", "每次调用的用时（秒）", 5]];
+    el.className = "widget";
+    el.innerHTML = `<div class="widget-head"><p>改一改数字，看哪一项影响最大。单价是示例，请换成你所用模型的价格</p></div>
+      <div class="widget-body calc">${FIELDS.map(([k, name, v]) => `<label>${name}<input type="number" min="0" step="any" name="${k}" value="${v}"></label>`).join("")}</div>
+      <div class="widget-body" data-out aria-live="polite"></div>
+      <div class="widget-controls"><button type="button" class="btn" data-reset>恢复默认</button></div>`;
+    const n = (x, d = 0) => x.toLocaleString("zh-CN", { maximumFractionDigits: d });
+    const draw = () => {
+      const v = Object.fromEntries(FIELDS.map(([k]) => [k, Math.max(0, +el.querySelector(`[name=${k}]`).value || 0)]));
+      const calls = v.talks * v.turns * v.calls, hit = Math.min(100, v.cached) / 100;
+      const inCost = calls * v.input * ((1 - hit) * v.priceIn + hit * v.priceHit) / 1e6, outCost = calls * v.output * v.priceOut / 1e6;
+      const perSecond = calls * Math.min(100, v.peak) / 100 / 3600;
+      const rows = [
+        ["每天调用模型", `${n(calls)} 次`],
+        ["每天的费用", `${n(inCost + outCost)} 元（输入 ${n(inCost)}，输出 ${n(outCost)}）`],
+        ["每月的费用", `${n((inCost + outCost) * 30)} 元`],
+        ["每次对话的费用", `${n(v.talks ? (inCost + outCost) / v.talks : 0, 4)} 元`],
+        ["高峰时每秒调用", `${n(perSecond, 1)} 次`],
+        ["高峰时同时进行", `约 ${n(Math.ceil(perSecond * v.seconds))} 个（每秒次数 × 用时）`],
+        ["高峰时每分钟 token", `${n(perSecond * 60 * (v.input + v.output))}（和服务商的限额比较）`]];
+      el.querySelector("[data-out]").innerHTML = `<table>${rows.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</table>`;
+    };
+    el.querySelector(".calc").addEventListener("input", draw);
+    el.querySelector("[data-reset]").addEventListener("click", () => { FIELDS.forEach(([k, , v]) => el.querySelector(`[name=${k}]`).value = v); draw(); });
+    draw();
+  },
+
   // 4-2：把意思变成坐标。二维坐标是手工编的，只为说明道理
   "vector-map"(el) {
     const WORDS = [["退货", 78, 24], ["退款", 86, 36], ["换货", 66, 7], ["发票", 90, 66], ["包邮", 46, 58], ["猫粮", 14, 78], ["狗粮", 22, 88]];

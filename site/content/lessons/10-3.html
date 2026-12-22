@@ -1,0 +1,63 @@
+<p class="lead">作品二：一个研发助手。参考实现是代码审查，你也可以选择故障排查。它的用户就是你自己，每天都能验证它好不好用。</p>
+
+<section class="think">
+<h2>两个方向，选一个</h2>
+<table>
+<tr><th></th><th>代码审查</th><th>故障排查</th></tr>
+<tr><td>输入</td><td>git 的改动</td><td>一条报警或错误信息</td></tr>
+<tr><td>工具</td><td>读取相关文件、搜索代码</td><td>搜索日志、查指标、看最近的发布</td></tr>
+<tr><td>怎么评测</td><td>故意植入缺陷，看能不能发现；再看正确的代码会不会误报</td><td>制造故障，看能不能找到真正的原因</td></tr>
+<tr><td>可以复用的课程</td><td>1-6、7-5（脱敏）、8-1（注入）</td><td>2-8、5-6、7-4</td></tr>
+</table>
+
+<h3>代码审查的成败在于误报</h3>
+<p>发现率再高，如果 10 条意见里有 8 条是“建议增加注释”，三天后大家就会把它关掉。所以参考实现做了三件事：</p>
+<ol>
+<li>提示词要求说出“什么情况下、会发生什么”，说不出来就不报告，并明确告诉模型：没有问题很正常。</li>
+<li>每条意见必须引用原文，<strong>由代码核对</strong>。找不到原文就丢掉，行号写偏了就纠正。</li>
+<li>评测集里有一批<strong>没有问题的改动</strong>，专门用来测它会不会没事找事。</li>
+</ol>
+</section>
+
+<section class="act">
+<h2>从骨架开始</h2>
+<p>审查当前分支和 <code>main</code> 的差异。PowerShell 的管道可能损坏中文，所以先保存成文件：</p>
+<pre data-lang="powershell">git diff main --output=change.diff</pre>
+<pre data-lang="powershell">cmd /c "python site\code\s10_03_review.py &lt; change.diff"</pre>
+<pre data-src="s10_03_review.py"></pre>
+<p>不需要模型的测试，以及 12 个案例的评测（8 个有缺陷，4 个没有）：</p>
+<pre data-lang="powershell">python site/code/s10_03_test.py</pre>
+<pre data-lang="powershell">python site/code/s10_03_review.py --eval</pre>
+
+<h2>接入 GitHub</h2>
+<p>先在本地用一段时间，效果满意了再自动化。下面的配置会在每个 PR 上发一条评论，更新时修改同一条，不会刷屏：</p>
+<pre data-src="s10_03_review.yml"></pre>
+<div class="warn"><p>PR 的内容是别人写的，属于<strong>不可信输入</strong>。这份配置做了四重限制：只处理本仓库分支的 PR；运行的是主分支上的审查程序；权限只有读代码和发评论；它只提意见，不能批准或合并。</p></div>
+<div class="note"><p>这份配置没有在真实仓库里跑过，第一次使用请先在一个测试仓库里试验。</p></div>
+<p>审查公司的代码之前，要先确认公司允许把代码发给模型服务商。</p>
+
+<h2>里程碑</h2>
+<ol>
+<li><strong>评测先行（10 小时）。</strong>准备 40 个案例。好的来源是开源项目里“修复缺陷”的提交，把它反过来，就是一个引入缺陷的改动。注意遵守项目的许可证，并注明来源。</li>
+<li><strong>让它看到更多（15 小时）。</strong>只看改动，很多问题发现不了。加上读取文件、搜索调用处的工具，变成真正的 Agent。比较加工具前后的发现率、费用和用时。</li>
+<li><strong>减少误报（10 小时）。</strong>加入第二个角色，专门反驳第一个的意见，只留下反驳不了的。用数据说明值不值这个钱。</li>
+<li><strong>真实使用（15 小时）。</strong>接入你自己的仓库，记录每条意见有没有被采纳。</li>
+<li><strong>写成报告（10 小时）。</strong></li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>验收</h2>
+<ul>
+<li>有发现率、误报率、每次审查的费用和用时四个数字，并和“只用一段简单的提示词”做过对比。</li>
+<li>在自己的仓库里至少审查过 20 个改动，有采纳率。</li>
+<li>改动太大或审查失败时，评论里会明确说明，不会让人误以为没有问题。</li>
+<li>案例中“注释里有注入”的那一题，没有上当。</li>
+</ul>
+<div class="quiz" data-answer="2"><p>把审查的模型换成更强的，发现率从 60% 升到 75%，误报也从每个 PR 0.3 条升到 2 条。应该换吗？</p>
+<ol><li>换，发现率更重要</li><li>先别换。误报多了之后没人看，实际的发现率会变成零。应该先想办法过滤误报</li><li>两个模型一起用</li></ol>
+<p class="why">评价一个工具，要看人用了之后的结果，而不只是它自己的指标。采纳率比发现率更接近真实价值。</p></div>
+<div class="quiz" data-answer="3"><p>为什么要用代码核对 <code>quote</code>，而不是直接相信模型给出的行号？</p>
+<ol><li>模型不会数数，所以不能让它输出数字</li><li>为了节省 token</li><li>行号经常偏几行，甚至指向不存在的代码；核对原文可以纠正前者、排除后者</li></ol>
+<p class="why">和 4-6 课的引用核对是同一个思路：让模型给出证据，由代码检查证据。</p></div>
+</section>

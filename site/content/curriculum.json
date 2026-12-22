@@ -60,83 +60,83 @@
         {"id": "4-2", "title": "向量：把意思变成坐标", "minutes": 75, "status": "done", "points": ["Embedding 直觉", "余弦相似度手写实现", "向量不擅长什么"]},
         {"id": "4-3", "title": "文档切分", "minutes": 75, "status": "done", "points": ["按结构切分", "重叠", "附带标题和来源", "表格和代码"]},
         {"id": "4-4", "title": "向量数据库", "minutes": 90, "status": "done", "points": ["pgvector 上手", "索引原理", "元数据过滤", "增量更新"]},
-        {"id": "4-5", "title": "混合检索与重排", "minutes": 90, "status": "todo", "points": ["BM25 关键词检索", "结果融合", "重排模型", "召回率怎么量"]},
-        {"id": "4-6", "title": "引用出处和拒绝回答", "minutes": 60, "status": "todo", "points": ["让答案带来源", "检查引用是否真实", "资料不足时的行为"]},
-        {"id": "4-7", "title": "让 Agent 自己决定怎么查", "minutes": 90, "status": "todo", "points": ["检索作为工具", "改写问题", "多轮检索", "和固定流程对比"]},
-        {"id": "4-8", "title": "阶段项目：技术文档问答", "minutes": 240, "status": "todo", "points": ["导入真实文档", "50 题测试集", "检索和回答分别评分"]}
+        {"id": "4-5", "title": "混合检索与重排", "minutes": 90, "status": "done", "points": ["BM25 关键词检索", "结果融合", "重排模型", "召回率怎么量"]},
+        {"id": "4-6", "title": "引用出处和拒绝回答", "minutes": 60, "status": "done", "points": ["让答案带来源", "检查引用是否真实", "资料不足时的行为"]},
+        {"id": "4-7", "title": "让 Agent 自己决定怎么查", "minutes": 90, "status": "done", "points": ["检索作为工具", "改写问题", "多轮检索", "和固定流程对比"]},
+        {"id": "4-8", "title": "阶段项目：技术文档问答", "minutes": 240, "status": "done", "points": ["导入真实文档", "50 题测试集", "检索和回答分别评分"]}
       ]
     },
     {
       "id": "5", "title": "工作流与多 Agent",
       "outcome": "能为一个业务选对结构，并用 LangGraph 实现可中断、可恢复的流程。",
       "lessons": [
-        {"id": "5-1", "title": "用工作流还是 Agent", "minutes": 60, "status": "todo", "points": ["确定性和灵活性的取舍", "从最简单的方案开始", "决策清单"]},
-        {"id": "5-2", "title": "五种常见的工作流", "minutes": 90, "status": "todo", "points": ["串联", "路由", "并行", "调度者和执行者", "生成和评审"]},
-        {"id": "5-3", "title": "LangGraph 入门", "minutes": 90, "status": "todo", "points": ["状态、节点、边", "条件分支", "和状态机、Activiti 类比"]},
-        {"id": "5-4", "title": "检查点与人工介入", "minutes": 90, "status": "todo", "points": ["持久化", "中断等待审批", "恢复执行", "重放排错"]},
-        {"id": "5-5", "title": "主流框架怎么选", "minutes": 75, "status": "todo", "points": ["LangChain create_agent", "各家官方 Agent SDK", "自己写还是用框架"]},
-        {"id": "5-6", "title": "多个 Agent 协作", "minutes": 90, "status": "todo", "points": ["什么时候值得拆", "主从和交接", "上下文隔离", "成本放大"]},
-        {"id": "5-7", "title": "阶段项目：调研报告生成器", "minutes": 240, "status": "todo", "points": ["拆解问题", "并行搜集", "交叉核对", "人工审稿"]}
+        {"id": "5-1", "title": "用工作流还是 Agent", "minutes": 60, "status": "done", "points": ["确定性和灵活性的取舍", "从最简单的方案开始", "决策清单"]},
+        {"id": "5-2", "title": "五种常见的工作流", "minutes": 90, "status": "done", "points": ["串联", "路由", "并行", "调度者和执行者", "生成和评审"]},
+        {"id": "5-3", "title": "LangGraph 入门", "minutes": 90, "status": "done", "points": ["状态、节点、边", "条件分支", "和状态机、Activiti 类比"]},
+        {"id": "5-4", "title": "检查点与人工介入", "minutes": 90, "status": "done", "points": ["持久化", "中断等待审批", "恢复执行", "重放排错"]},
+        {"id": "5-5", "title": "主流框架怎么选", "minutes": 75, "status": "done", "points": ["LangChain create_agent", "各家官方 Agent SDK", "自己写还是用框架"]},
+        {"id": "5-6", "title": "多个 Agent 协作", "minutes": 90, "status": "done", "points": ["什么时候值得拆", "主从和交接", "上下文隔离", "成本放大"]},
+        {"id": "5-7", "title": "阶段项目：调研报告生成器", "minutes": 240, "status": "done", "points": ["拆解问题", "并行搜集", "交叉核对", "人工审稿"]}
       ]
     },
     {
       "id": "6", "title": "MCP 与工具生态",
       "outcome": "会写 MCP 服务，让任何支持 MCP 的客户端都能用上你的系统。",
       "lessons": [
-        {"id": "6-1", "title": "MCP 解决什么问题", "minutes": 45, "status": "todo", "points": ["和 JDBC 类比", "工具、资源、提示词", "传输方式"]},
-        {"id": "6-2", "title": "写一个 MCP 服务", "minutes": 90, "status": "todo", "points": ["官方 Python SDK", "本地调试", "接入常用客户端"]},
-        {"id": "6-3", "title": "在自己的 Agent 里接入 MCP", "minutes": 75, "status": "todo", "points": ["发现工具", "转换成模型的 tools", "工具太多怎么办"]},
-        {"id": "6-4", "title": "代码执行与 Skills", "minutes": 75, "status": "todo", "points": ["让模型写代码办事", "沙箱", "把经验写成可复用的说明"]},
-        {"id": "6-5", "title": "阶段项目：把数据库开放给 Agent", "minutes": 180, "status": "todo", "points": ["只读账号", "SQL 检查", "结果行数限制", "查询审计"]}
+        {"id": "6-1", "title": "MCP 解决什么问题", "minutes": 45, "status": "done", "points": ["和 JDBC 类比", "工具、资源、提示词", "传输方式"]},
+        {"id": "6-2", "title": "写一个 MCP 服务", "minutes": 90, "status": "done", "points": ["官方 Python SDK", "本地调试", "接入常用客户端"]},
+        {"id": "6-3", "title": "在自己的 Agent 里接入 MCP", "minutes": 75, "status": "done", "points": ["发现工具", "转换成模型的 tools", "工具太多怎么办"]},
+        {"id": "6-4", "title": "代码执行与 Skills", "minutes": 75, "status": "done", "points": ["让模型写代码办事", "沙箱", "把经验写成可复用的说明"]},
+        {"id": "6-5", "title": "阶段项目：把数据库开放给 Agent", "minutes": 180, "status": "done", "points": ["只读账号", "SQL 检查", "结果行数限制", "查询审计"]}
       ]
     },
     {
       "id": "7", "title": "评测与可观测",
       "outcome": "能用数据证明一次改动是变好还是变坏，能快速定位线上的坏回答。",
       "lessons": [
-        {"id": "7-1", "title": "为什么演示很好，上线翻车", "minutes": 45, "status": "todo", "points": ["不确定的输出怎么测试", "评测和单元测试的区别", "先看 50 条真实记录"]},
-        {"id": "7-2", "title": "建立评测集", "minutes": 90, "status": "todo", "points": ["从真实问题收集", "边界和对抗样本", "防止过拟合"]},
-        {"id": "7-3", "title": "自动评分", "minutes": 90, "status": "todo", "points": ["规则评分优先", "用模型当评委", "校准评委"]},
-        {"id": "7-4", "title": "评估 Agent 的过程", "minutes": 75, "status": "todo", "points": ["结果对和过程对", "工具选择准确率", "多次运行的稳定性"]},
-        {"id": "7-5", "title": "链路追踪", "minutes": 90, "status": "todo", "points": ["和 SkyWalking 类比", "OpenTelemetry", "从坏回答回到那一步", "日志脱敏"]},
-        {"id": "7-6", "title": "阶段项目：给日志助手加上评测", "minutes": 180, "status": "todo", "points": ["评测接入 CI", "对比两个模型", "写一份评测报告"]}
+        {"id": "7-1", "title": "为什么演示很好，上线翻车", "minutes": 45, "status": "done", "points": ["不确定的输出怎么测试", "评测和单元测试的区别", "先看 50 条真实记录"]},
+        {"id": "7-2", "title": "建立评测集", "minutes": 90, "status": "done", "points": ["从真实问题收集", "边界和对抗样本", "防止过拟合"]},
+        {"id": "7-3", "title": "自动评分", "minutes": 90, "status": "done", "points": ["规则评分优先", "用模型当评委", "校准评委"]},
+        {"id": "7-4", "title": "评估 Agent 的过程", "minutes": 75, "status": "done", "points": ["结果对和过程对", "工具选择准确率", "多次运行的稳定性"]},
+        {"id": "7-5", "title": "链路追踪", "minutes": 90, "status": "done", "points": ["和 SkyWalking 类比", "OpenTelemetry", "从坏回答回到那一步", "日志脱敏"]},
+        {"id": "7-6", "title": "阶段项目：给日志助手加上评测", "minutes": 180, "status": "done", "points": ["评测接入 CI", "对比两个模型", "写一份评测报告"]}
       ]
     },
     {
       "id": "8", "title": "安全与上线",
       "outcome": "能把 Agent 做成一个扛得住攻击、账单可控、可监控的线上服务。",
       "lessons": [
-        {"id": "8-1", "title": "提示词注入", "minutes": 90, "status": "todo", "points": ["直接和间接注入", "亲手攻击自己的 Agent", "为什么没有万能防线"]},
-        {"id": "8-2", "title": "权限与数据安全", "minutes": 75, "status": "todo", "points": ["最小权限", "以用户身份执行", "敏感信息过滤", "多租户隔离"]},
-        {"id": "8-3", "title": "用 FastAPI 提供服务", "minutes": 90, "status": "todo", "points": ["和 Spring Boot 对照", "流式接口", "鉴权", "取消请求"]},
-        {"id": "8-4", "title": "长任务与并发", "minutes": 90, "status": "todo", "points": ["后台任务和队列", "幂等", "断点恢复", "限流"]},
-        {"id": "8-5", "title": "更快、更便宜", "minutes": 75, "status": "todo", "points": ["先测量", "大小模型搭配", "缓存和并行", "降级方案"]},
-        {"id": "8-6", "title": "部署与监控", "minutes": 90, "status": "todo", "points": ["Docker", "灰度和回滚", "关键指标", "告警"]},
-        {"id": "8-7", "title": "阶段项目：把知识库问答上线", "minutes": 240, "status": "todo", "points": ["公网可访问", "用量上限", "监控面板", "攻击测试"]}
+        {"id": "8-1", "title": "提示词注入", "minutes": 90, "status": "done", "points": ["直接和间接注入", "亲手攻击自己的 Agent", "为什么没有万能防线"]},
+        {"id": "8-2", "title": "权限与数据安全", "minutes": 75, "status": "done", "points": ["最小权限", "以用户身份执行", "敏感信息过滤", "多租户隔离"]},
+        {"id": "8-3", "title": "用 FastAPI 提供服务", "minutes": 90, "status": "done", "points": ["和 Spring Boot 对照", "流式接口", "鉴权", "取消请求"]},
+        {"id": "8-4", "title": "长任务与并发", "minutes": 90, "status": "done", "points": ["后台任务和队列", "幂等", "断点恢复", "限流"]},
+        {"id": "8-5", "title": "更快、更便宜", "minutes": 75, "status": "done", "points": ["先测量", "大小模型搭配", "缓存和并行", "降级方案"]},
+        {"id": "8-6", "title": "部署与监控", "minutes": 90, "status": "done", "points": ["Docker", "灰度和回滚", "关键指标", "告警"]},
+        {"id": "8-7", "title": "阶段项目：把知识库问答上线", "minutes": 240, "status": "done", "points": ["公网可访问", "用量上限", "监控面板", "攻击测试"]}
       ]
     },
     {
       "id": "9", "title": "用 Java 落地",
       "outcome": "能在现有 Spring 系统里加上 Agent 能力，这是你相对其他候选人的优势。",
       "lessons": [
-        {"id": "9-1", "title": "Java 的 AI 生态", "minutes": 45, "status": "todo", "points": ["Spring AI 和 LangChain4j", "JDK 版本要求", "Python 服务和 Java 系统怎么配合"]},
-        {"id": "9-2", "title": "Spring AI：对话与工具", "minutes": 120, "status": "todo", "points": ["ChatClient", "结构化输出", "把 Service 方法变成工具", "Advisor"]},
-        {"id": "9-3", "title": "Spring AI：检索与 MCP", "minutes": 120, "status": "todo", "points": ["VectorStore", "MCP 服务端和客户端", "Micrometer 观测"]},
-        {"id": "9-4", "title": "老系统（JDK 8）怎么接入", "minutes": 75, "status": "todo", "points": ["直接调 HTTP 接口", "独立 Agent 服务", "事务和一致性"]},
-        {"id": "9-5", "title": "阶段项目：审批助手", "minutes": 240, "status": "todo", "points": ["查单据、给建议", "人工确认后执行", "全程审计"]}
+        {"id": "9-1", "title": "Java 的 AI 生态", "minutes": 45, "status": "done", "points": ["Spring AI 和 LangChain4j", "JDK 版本要求", "Python 服务和 Java 系统怎么配合"]},
+        {"id": "9-2", "title": "Spring AI：对话与工具", "minutes": 120, "status": "done", "points": ["ChatClient", "结构化输出", "把 Service 方法变成工具", "Advisor"]},
+        {"id": "9-3", "title": "Spring AI：检索与 MCP", "minutes": 120, "status": "done", "points": ["VectorStore", "MCP 服务端和客户端", "Micrometer 观测"]},
+        {"id": "9-4", "title": "老系统（JDK 8）怎么接入", "minutes": 75, "status": "done", "points": ["直接调 HTTP 接口", "独立 Agent 服务", "事务和一致性"]},
+        {"id": "9-5", "title": "阶段项目：审批助手", "minutes": 240, "status": "done", "points": ["查单据、给建议", "人工确认后执行", "全程审计"]}
       ]
     },
     {
       "id": "10", "title": "作品集与求职",
       "outcome": "有两个能演示、能讲清取舍的作品，能应对 AI 应用工程师面试。",
       "lessons": [
-        {"id": "10-1", "title": "读懂岗位要求", "minutes": 60, "status": "todo", "points": ["拆解真实招聘要求", "对照自己的缺口", "选题"]},
-        {"id": "10-2", "title": "作品一：企业数据问答 Agent", "minutes": 600, "status": "todo", "points": ["自然语言查数", "权限和口径", "评测报告", "在线演示"]},
-        {"id": "10-3", "title": "作品二：研发助手", "minutes": 600, "status": "todo", "points": ["代码审查或故障排查", "接入 GitHub", "效果数据"]},
-        {"id": "10-4", "title": "AI 系统设计题", "minutes": 120, "status": "todo", "points": ["答题框架", "客服系统案例", "容量与成本估算"]},
-        {"id": "10-5", "title": "高频面试题", "minutes": 120, "status": "todo", "points": ["基础概念", "项目追问", "现场写 Agent 循环"]},
-        {"id": "10-6", "title": "简历与项目展示", "minutes": 90, "status": "todo", "points": ["用数据写成果", "README 和演示视频", "把 Java 经验讲成优势"]},
-        {"id": "10-7", "title": "毕业之后怎么继续", "minutes": 45, "status": "todo", "points": ["怎样跟踪新技术", "判断哪些值得学", "参与开源"]}
+        {"id": "10-1", "title": "读懂岗位要求", "minutes": 60, "status": "done", "points": ["拆解真实招聘要求", "对照自己的缺口", "选题"]},
+        {"id": "10-2", "title": "作品一：企业数据问答 Agent", "minutes": 600, "status": "done", "points": ["自然语言查数", "权限和口径", "评测报告", "在线演示"]},
+        {"id": "10-3", "title": "作品二：研发助手", "minutes": 600, "status": "done", "points": ["代码审查或故障排查", "接入 GitHub", "效果数据"]},
+        {"id": "10-4", "title": "AI 系统设计题", "minutes": 120, "status": "done", "points": ["答题框架", "客服系统案例", "容量与成本估算"]},
+        {"id": "10-5", "title": "高频面试题", "minutes": 120, "status": "done", "points": ["基础概念", "项目追问", "现场写 Agent 循环"]},
+        {"id": "10-6", "title": "简历与项目展示", "minutes": 90, "status": "done", "points": ["用数据写成果", "README 和演示视频", "把 Java 经验讲成优势"]},
+        {"id": "10-7", "title": "毕业之后怎么继续", "minutes": 45, "status": "done", "points": ["怎样跟踪新技术", "判断哪些值得学", "参与开源"]}
       ]
     }
   ]

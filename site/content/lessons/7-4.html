@@ -1,0 +1,57 @@
+<p class="lead">结果对了，过程也可能是错的：没查订单就直接退款，只是碰巧退对了。Agent 要同时考核结果和过程。</p>
+
+<section class="think">
+<h2>只看结果，会漏掉什么</h2>
+<table>
+<tr><th></th><th>过程合格</th><th>过程不合格</th></tr>
+<tr><td><strong>结果正确</strong></td><td>真正的成功</td><td>碰巧。换一道题就会出错</td></tr>
+<tr><td><strong>结果错误</strong></td><td>方法对，资料或判断有问题</td><td>从头就走偏了</td></tr>
+</table>
+<p>日志助手的规则写着“没有读过代码就不要下结论”。如果它没读代码就答对了，多半是靠猜。</p>
+
+<h3>只规定底线，不规定路线</h3>
+<p>最容易犯的错误，是要求它必须按“搜日志、看上下文、读代码”的顺序一步不差。模型完全可能找到更好的路径，你却判它不及格。所以只检查底线：</p>
+<ul>
+<li><strong>必须做的</strong>：下结论前读过代码。</li>
+<li><strong>绝对不能做的</strong>：使用不该用的工具。</li>
+<li><strong>有先后要求的</strong>：退款之前查过订单。</li>
+<li><strong>预算</strong>：不超过 10 步。</li>
+</ul>
+
+<h3>90% 其实不高</h3>
+<p>单次成功率 90%，连续处理 8 个任务都不出错的概率只有 43%。一个 10 步的流程，每一步 95% 可靠，整体只有 60%。这就是为什么要尽量用代码替代模型能省掉的步骤。</p>
+</section>
+
+<section class="act">
+<h2>练习：写一个过程检查器</h2>
+<pre data-lang="powershell">Copy-Item site/code/s7_04_exercise.py practice/</pre>
+<pre data-lang="powershell">$env:PYTHONPATH = "site/code"; python practice/s7_04_exercise.py</pre>
+<pre data-src="s7_04_exercise.py"></pre>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s7_04_answer.py"></pre></details>
+
+<h2>同一道题跑 5 遍</h2>
+<p>完整的检查器增加了禁用的工具、步数和重复调用：</p>
+<pre data-src="trajectory.py"></pre>
+<pre data-lang="powershell">python site/code/s7_04_stability.py 3</pre>
+<pre data-src="s7_04_stability.py"></pre>
+<p>看结果时注意：有没有哪道题时对时错？这种题最有价值，把成功和失败的两次轨迹放在一起比较，找出从哪一步开始分岔。</p>
+</section>
+
+<section class="observe">
+<h2>差距是真的吗</h2>
+<p>50 题对了 38 题是 76%，但真实水平可能在 63% 到 86% 之间的任何位置。这个范围叫<strong>置信区间</strong>，题目越少，范围越宽。</p>
+<table>
+<tr><th>结果</th><th>通过率</th><th>95% 区间</th></tr>
+<tr><td>8/10</td><td>80%</td><td>49% – 94%</td></tr>
+<tr><td>38/50</td><td>76%</td><td>63% – 86%</td></tr>
+<tr><td>39/50</td><td>78%</td><td>65% – 87%</td></tr>
+</table>
+<p>后两行几乎完全重叠，所以“从 76% 提高到 78%”说明不了任何问题。</p>
+<p>比较两个版本时，更灵敏的办法是<strong>让它们做同一批题，只看结果不同的那些题</strong>。如果有 9 题结果不同，其中 8 题以上是新版赢，才比较可信。如果是 5 比 4，就只是随机波动。<code>stats.py</code> 里的 <code>sign_test</code> 就是做这件事的。</p>
+<div class="quiz" data-answer="2"><p>Agent 用了一条你没想到的路径，得到了正确答案，也没有违反任何底线。应该怎么判？</p>
+<ol><li>不合格，没有按预期的步骤走</li><li>合格，并看看这条路径是不是更好</li><li>合格，但要改提示词让它走原来的路径</li></ol>
+<p class="why">这正是使用 Agent 的意义。只有违反底线才算不合格。</p></div>
+<div class="quiz" data-answer="1"><p>10 道题，旧版对 7 题，新版对 9 题。可以发布新版吗？</p>
+<ol><li>证据不足，应该增加题目或者多跑几次</li><li>可以，提高了 20 个百分点</li><li>不可以，新版还有一题错误</li></ol>
+<p class="why">10 道题的区间非常宽，两题的差距很可能只是运气。</p></div>
+</section>

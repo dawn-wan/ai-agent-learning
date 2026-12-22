@@ -1,0 +1,35 @@
+# 示例：复制到你自己项目的 .github/workflows/eval.yml
+name: 评测
+on:
+  pull_request:
+  schedule:
+    - cron: "0 18 * * *"   # UTC 时间，相当于北京时间凌晨 2 点
+permissions:
+  contents: read
+jobs:
+  logic:                    # 每次提交都运行：用假模型测试逻辑，免费，几秒钟
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-advanced.txt
+      - run: python site/code/s2_07_test_agent.py
+      - run: python site/code/s7_05_test.py
+  eval:                     # 每天一次：用真实模型评测，要花钱
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}   # 在仓库的 Settings → Secrets 里设置，不要写进文件
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-advanced.txt
+      - run: python site/code/s7_06_eval_report.py --min 0.8
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: eval-report, path: eval_report.md }

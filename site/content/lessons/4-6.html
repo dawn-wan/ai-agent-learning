@@ -1,0 +1,56 @@
+<p class="lead">回答听起来有道理，不等于是真的。这一课让每句话都带上出处，而且由代码检查出处是不是编的。</p>
+
+<section class="think">
+<h2>让它像写论文一样回答</h2>
+<p>只在提示词里写“请注明出处”，模型会很配合地写上 [1][2]，但编号可能是错的，甚至内容根本不在资料里。<strong>没有核对过的引用，比没有引用更危险</strong>，因为它看起来更可信。</p>
+<p>所以我们要求它多交一样东西：<strong>原文摘抄</strong>。每句话都要附上资料里的原句，逐字复制。这样，代码用一次字符串查找，就能发现编造的引用：</p>
+<pre data-lang="json">
+{
+  "answerable": true,
+  "claims": [
+    {"text": "旧密钥 24 小时内仍然有效。", "source": 1, "quote": "旧密钥在 24 小时内仍然有效"}
+  ],
+  "missing": null
+}
+</pre>
+<h3>它能查出什么，查不出什么</h3>
+<table>
+<tr><th>问题</th><th>能否用代码发现</th></tr>
+<tr><td>引文是编的</td><td>能，原文里找不到</td></tr>
+<tr><td>来源编号不存在</td><td>能</td></tr>
+<tr><td>引文是真的，但结论曲解了它</td><td>不能，需要评测来发现</td></tr>
+<tr><td>资料本身就过时了</td><td>不能，要靠文档管理</td></tr>
+</table>
+
+<h3>敢说“不知道”</h3>
+<p>资料里没有时，正确的行为是拒绝回答。难点在于平衡：太松会编造，太严会变成一问三不知。所以有两个指标要同时看：<strong>该拒绝时拒绝了多少，不该拒绝时错误拒绝了多少</strong>。只看一个，很容易把它调成极端。</p>
+</section>
+
+<section class="act">
+<h2>实现并核对</h2>
+<pre data-src="citations.py"></pre>
+<p>核对时忽略了空格和标点。模型抄写时常常会丢掉一个反引号，或者把逗号写成顿号，这种差异不该算作造假。</p>
+<p>先看核对的效果，不需要 API Key：</p>
+<pre data-lang="powershell">python site/code/s4_06_cite.py --offline</pre>
+<p>三句话只留下一句，另外两句分别因为“引文找不到”和“来源不存在”被删掉。再用真实的模型试试：</p>
+<pre data-lang="powershell">python site/code/s4_06_cite.py "密钥换了以后旧的还能用吗？"</pre>
+<pre data-lang="powershell">python site/code/s4_06_cite.py "平台一个月收费多少？"</pre>
+<details><summary>查看代码</summary><pre data-src="s4_06_cite.py"></pre></details>
+
+<h3>动手试</h3>
+<ol>
+<li>问一个<strong>一半有答案</strong>的问题：“默认重试几次？能改成重试 50 次吗，要加钱吗？”，看它怎么处理缺失的部分。</li>
+<li>问一个<strong>带错误前提</strong>的问题：“旧密钥为什么能用 7 天？”，看它会不会顺着你说。</li>
+<li>给回答加上可以点击的链接，直接跳到文档的那一节。提示：4-3 课的练习里，你给 <code>Chunk</code> 加过起始行号。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="2"><p>引文核对全部通过，是否说明答案一定正确？</p>
+<ol><li>是，因为原文里都有</li><li>不是，引文可能是真的，结论却理解错了</li><li>不是，因为代码核对不可靠</li></ol>
+<p class="why">例如原文是“不支持秒级任务”，结论却写成“支持秒级任务”。这种错误要靠第 7 阶段的评测来抓。</p></div>
+<div class="quiz" data-answer="1"><p>为了减少编造，你把提示词改得非常严格，编造率降到了 0。接下来必须检查什么？</p>
+<ol><li>有答案的问题，是不是也被它拒绝了</li><li>回答的速度</li><li>代码的行数</li></ol>
+<p class="why">什么都不回答，编造率当然是 0。</p></div>
+</section>

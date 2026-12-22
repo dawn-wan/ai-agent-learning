@@ -1,0 +1,60 @@
+<p class="lead">终于回到你的主场。这一课看清 Java 在 AI 开发里的位置，以及什么时候该用 Java，什么时候该用 Python。</p>
+
+<section class="think">
+<h2>先把误会讲清楚</h2>
+<p>调用大模型就是发一个 HTTP 请求。Java 完全能做，而且你前面 8 个阶段学到的东西，<strong>没有一样是 Python 独有的</strong>：工具循环、上下文管理、检索、评测、权限，换成 Java 都是同样的道理。</p>
+<p>Python 的优势在于：新模型、新框架的示例几乎都先有 Python 版，评测和数据处理的工具也更多。Java 的优势在于：企业的业务系统、权限、事务都在这里。</p>
+
+<h3>两个主流框架</h3>
+<table>
+<tr><th></th><th>Spring AI</th><th>LangChain4j</th></tr>
+<tr><td>风格</td><td>典型的 Spring：自动配置、<code>ChatClient</code>、注解</td><td>独立的库，也有 Spring Boot、Quarkus 的集成</td></tr>
+<tr><td>适合</td><td>项目本来就是 Spring Boot</td><td>不用 Spring，或者喜欢用接口声明 AI 服务</td></tr>
+<tr><td>版本要求</td><td>2.1.x 要求 Java 17+，配合 Spring Boot 4.2.x</td><td>以官方文档为准</td></tr>
+</table>
+<p>本课程选择 Spring AI，因为它和你的经验最接近，国内招聘中也常见。下面几课使用 2.1.1 版（核对于 2026 年 12 月）。</p>
+<div class="warn"><p>网上大量教程基于 1.x 甚至更早的版本，配置项和类名都变过。最常见的坑：旧教程写 <code>spring.ai.openai.chat.options.model</code>，2.x 已经改成 <code>spring.ai.openai.chat.model</code>。</p></div>
+
+<h3>Python 服务和 Java 系统怎么配合</h3>
+<table>
+<tr><th>方案</th><th>适合</th><th>代价</th></tr>
+<tr><td><strong>A. 全部用 Java</strong></td><td>系统已经是 Spring Boot 4，AI 功能和业务紧密结合</td><td>有些新东西要等框架支持</td></tr>
+<tr><td><strong>B. Python 做独立服务，Java 来调用</strong></td><td>老系统是 JDK 8；AI 部分变化快；有专门的 AI 团队</td><td>多一个服务要维护，权限要跨服务传递</td></tr>
+<tr><td><strong>C. Java 通过 MCP 开放能力，Agent 来调用</strong></td><td>多个 Agent 都要用同一套业务能力</td><td>要认真设计权限</td></tr>
+</table>
+<p>很多公司的现状是：核心系统还在 JDK 8，所以 B 最常见。9-4 课会专门讲。</p>
+</section>
+
+<section class="act">
+<h2>准备环境</h2>
+<p>检查 JDK，需要 17 或更高版本，示例使用 21：</p>
+<pre data-lang="powershell">java -version</pre>
+<p>你的电脑上如果有多个 JDK，只在当前终端里切换就好，不影响其他项目。把路径换成你的：</p>
+<pre data-lang="powershell">$env:JAVA_HOME = "C:\你的目录\jdk-21"</pre>
+<p>示例项目在 <code>site/code/java-agent</code>，用 IDEA 打开这个目录即可。它读取和 Python 相同的三个环境变量，在 IDEA 的运行配置里填写 <code>LLM_BASE_URL</code>、<code>LLM_API_KEY</code>、<code>LLM_MODEL</code>，不要写进配置文件：</p>
+<pre data-src="java-agent/pom.xml"></pre>
+
+<h3>练习：做一次选择</h3>
+<p>为下面三个场景选方案，写出理由，再展开对照：</p>
+<ol>
+<li>一个 JDK 8 的 ERP 系统，想在工单页面上显示“建议分类”。</li>
+<li>一个新建的 Spring Boot 4 项目，要做内部知识库问答。</li>
+<li>公司有 5 个团队在做各自的 Agent，都需要查订单。</li>
+</ol>
+<details><summary>参考答案</summary>
+<ol>
+<li>B。升级 JDK 的代价远远大于新增一个小服务，而且分类失败时，原流程不受影响。</li>
+<li>A。没有历史包袱，团队也熟悉 Java。</li>
+<li>C。订单团队提供一个 MCP 服务，统一做权限和审计，比 5 个团队各接一遍要好。</li>
+</ol></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="3"><p>团队全是 Java 工程师，要做一个查询业务数据的 Agent。最合理的理由是？</p>
+<ol><li>必须用 Python，因为 AI 都用 Python</li><li>必须用 Java，因为 Python 慢</li><li>优先用 Java：主要工作是调用业务系统和控制权限，瓶颈在等待模型，和语言速度无关</li></ol>
+<p class="why">Agent 的大部分时间都在等模型返回。选择语言，要看业务代码在哪里、团队会什么。</p></div>
+<div class="quiz" data-answer="2"><p>对转岗来说，“会 Java”是优势还是包袱？</p>
+<ol><li>包袱，应该从简历上删掉</li><li>优势：企业的 AI 项目，难点往往在接入老系统、权限和稳定性</li><li>没有影响</li></ol>
+<p class="why">会调模型的人越来越多，能把它安全地接进真实业务系统的人并不多。10-6 课会讲怎么表达。</p></div>
+</section>

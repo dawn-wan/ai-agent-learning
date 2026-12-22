@@ -20,3 +20,11 @@ usage.jsonl
 audit.jsonl
 *_out.json
 *.db
+embed_cache.json
+report.md
+sandbox_data/
+shop.db
+eval_report.md
+my_labels.json
+target/
+*.diff

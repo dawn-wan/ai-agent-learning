@@ -23,7 +23,7 @@ def extract_json(text: str) -> str:
     return text[start:end + 1] if start != -1 and end > start else text
 
 
-def ask_json(system: str, user: str, schema: type[T], retries: int = 2, on_usage=None) -> T:
+def ask_json(system: str, user: str, schema: type[T], retries: int = 2, on_usage=None, model: str | None = None) -> T:
     rules = (
         f"{system}\n\n只输出一个 JSON 对象，不要解释。必须符合这个 JSON Schema：\n"
         f"{json.dumps(schema.model_json_schema(), ensure_ascii=False)}"
@@ -31,7 +31,7 @@ def ask_json(system: str, user: str, schema: type[T], retries: int = 2, on_usage
     messages = [{"role": "system", "content": rules}, {"role": "user", "content": user}]
     error = ""
     for _ in range(retries + 1):
-        response = client.chat.completions.create(model=MODEL, messages=messages)
+        response = client.chat.completions.create(model=model or MODEL, messages=messages)
         if on_usage:
             on_usage(response.usage)
         choice = response.choices[0]

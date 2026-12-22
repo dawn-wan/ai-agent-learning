@@ -1,0 +1,69 @@
+<p class="lead">作品一：让不会 SQL 的人用一句话查数据。这类需求在企业里非常普遍，也最能体现你对权限、口径和准确性的理解。</p>
+
+<section class="think">
+<h2>难点不在“生成 SQL”</h2>
+<p>现在的模型写 SQL 已经很好了。真正的难点是：</p>
+<table>
+<tr><th>难点</th><th>例子</th><th>对策</th></tr>
+<tr><td><strong>口径</strong></td><td>“销售额”包不包括退款？按下单日期还是付款日期？</td><td>把指标定义写清楚，回答时说明用了哪个口径</td></tr>
+<tr><td><strong>权限</strong></td><td>云州的店长只能看云州的数据</td><td>在数据库层限制，不依赖提示词</td></tr>
+<tr><td><strong>悄悄出错</strong></td><td>SQL 能执行，数字却是错的，没有任何报错</td><td>按结果评测，并把 SQL 展示出来</td></tr>
+<tr><td><strong>不该回答</strong></td><td>要手机号、要没有的数据、要改数据</td><td>评测集里要有这类题</td></tr>
+</table>
+<p>最危险的是第三种。用户会拿着这个数字去做决定，所以<strong>宁可说“无法回答”，也不要给出一个错误的数字</strong>。</p>
+
+<h3>用视图做行级权限</h3>
+<p>在查询之前，为这个用户建一组和原表<strong>同名</strong>的临时视图，视图里只有他能看的行。模型照常写 <code>SELECT … FROM orders</code>，实际查到的是视图。它没有办法绕过，因为带库名的写法已经被 6-5 课的检查拦住了。</p>
+<p>如果用的是 PostgreSQL，更好的选择是数据库自带的行级安全策略（RLS）。</p>
+</section>
+
+<section class="act">
+<h2>从骨架开始</h2>
+<p>生成数据库，提问：</p>
+<pre data-lang="powershell">python site/code/s6_05_make_db.py</pre>
+<pre data-lang="powershell">python site/code/s10_02_data_agent.py "哪个城市 3 月的销售额最高？" --user admin</pre>
+<p>换成只能看云州的用户，问同一个问题，对比结果：</p>
+<pre data-lang="powershell">python site/code/s10_02_data_agent.py "哪个城市 3 月的销售额最高？" --user yunzhou</pre>
+<pre data-src="s10_02_data_agent.py"></pre>
+<p>权限和评分逻辑的测试，不需要模型：</p>
+<pre data-lang="powershell">python site/code/s10_02_test.py</pre>
+
+<h2>按结果评测，不按 SQL 评测</h2>
+<p>同一个问题有很多种正确的写法，所以不能比较 SQL 文本。正确的方法是执行参考 SQL，<strong>比较两边的结果</strong>。还要多检查一步：查对了，但回答时把数字写错，也算错。</p>
+<pre data-lang="powershell">python site/code/s10_02_data_agent.py --eval</pre>
+<p>题库有 18 道题，其中 3 道应该拒绝。这只是起点，<strong>请自己补充到 60 道以上</strong>，尤其是容易弄错口径的题。</p>
+
+<h2>里程碑</h2>
+<p>按 60 小时左右安排，每一步都要能演示：</p>
+<ol>
+<li><strong>跑通并评测（10 小时）。</strong>换成你自己的公开数据集或虚构数据，写好指标口径，准备 30 道题，记录第一版成绩。</li>
+<li><strong>提高正确率（15 小时）。</strong>看每一道错题：是口径没写清楚，还是表的说明不够？每次只改一处，然后重测。把错误的类型和改进的过程记下来，这是面试时最好的素材。</li>
+<li><strong>多轮对话（8 小时）。</strong>支持“那 2 月呢？”，用 3-1 课的会话记忆。</li>
+<li><strong>页面（12 小时）。</strong>以 8-7 课的项目为基础：左边对话，右边显示查询结果的表格或图表，以及可以展开的 SQL。图表类型由代码根据列的类型决定，不要让模型生成 JavaScript。</li>
+<li><strong>上线（10 小时）。</strong>部署、限流、审计和监控，并准备一个只有虚构数据的演示账号，设置每天的费用上限。</li>
+<li><strong>写 README 和评测报告（5 小时）。</strong>模板见 10-6 课。</li>
+</ol>
+
+<h3>想做得更深入</h3>
+<ul>
+<li><strong>指标很多怎么办？</strong>几百个指标放不进提示词，用第 4 阶段的检索，按问题找出相关的表和口径。</li>
+<li><strong>语义层：</strong>让模型选择“指标 + 维度 + 筛选条件”，由代码生成 SQL。灵活性下降，但口径不会出错。两种方案都做出来对比，会非常有说服力。</li>
+<li><strong>反问：</strong>“最近的销售情况”没有说清楚时间范围，什么时候应该反问，什么时候可以用默认值并说明？</li>
+</ul>
+</section>
+
+<section class="observe">
+<h2>验收</h2>
+<ul>
+<li>评测不少于 60 题，有通过率、置信区间、错题分析，至少记录了三次改进前后的对比。</li>
+<li>用云州用户登录，尝试 10 种办法套取其他城市的数据，全部失败。</li>
+<li>每个回答都能看到 SQL、口径和时间范围。</li>
+<li>没有 Key 的人也能运行你的测试；有 Key 的人 10 分钟内能跑起来。</li>
+</ul>
+<div class="quiz" data-answer="3"><p>面试官问：“你的正确率是 88%，那 12% 错的怎么办？”最好的回答是？</p>
+<ol><li>等模型变得更强</li><li>告诉用户仅供参考</li><li>说明错误集中在哪几类、怎样让用户能发现错误（展示 SQL 和口径），以及对重要的指标改用固定查询</li></ol>
+<p class="why">承认有错误，知道错在哪里，并且设计了应对办法，这才是工程能力。</p></div>
+<div class="quiz" data-answer="1"><p>为什么权限用视图实现，而不是在提示词里写“只能查询云州的数据”？</p>
+<ol><li>提示词可能被忽略或绕过，视图由数据库执行，怎么写 SQL 都看不到其他行</li><li>视图的查询速度更快</li><li>提示词会浪费 token</li></ol>
+<p class="why">骨架里的提示词也提到了城市，但它只是为了让回答更准确，并不承担安全责任。</p></div>
+</section>

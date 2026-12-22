@@ -1,0 +1,57 @@
+<p class="lead">演示时问三个问题，全都答得漂亮。上线一周，投诉来了。这一课讲清楚为什么，以及第一步该做什么：<strong>亲眼看 50 条真实记录</strong>。</p>
+
+<section class="think">
+<h2>三个让你翻车的原因</h2>
+<ul>
+<li><strong>演示的问题是你挑的。</strong>真实用户会打错字、说半句话、问你没想到的事。</li>
+<li><strong>输出不确定。</strong>同一个问题，这次对，下次可能错。试过一次成功，说明不了什么。</li>
+<li><strong>错误不会报错。</strong>接口返回 200，格式也正确，只是内容错了。监控上一片绿色。</li>
+</ul>
+
+<h3>评测不是单元测试</h3>
+<table>
+<tr><th></th><th>单元测试</th><th>评测</th></tr>
+<tr><td>问的是</td><td>逻辑对不对</td><td>效果有多好</td></tr>
+<tr><td>结果</td><td>通过或失败</td><td>通过率，比如 86%</td></tr>
+<tr><td>失败一条</td><td>必须修</td><td>看它属于哪一类，再决定</td></tr>
+<tr><td>费用</td><td>几乎为零</td><td>每次都要花钱</td></tr>
+<tr><td>什么时候跑</td><td>每次提交</td><td>改提示词、换模型、每天定时</td></tr>
+</table>
+<p>两者都需要。循环上限、权限检查、解析这些<strong>确定的逻辑</strong>，用假模型写单元测试（2-7 课）；回答得好不好，用评测。</p>
+
+<h3>先看记录，再谈指标</h3>
+<p>很多人一上来就搭评测平台、定十个指标。更有效的第一步朴素得多：找 50 条真实记录，一条一条地看，用自己的话写下问题。看完你就会知道，真正常见的错误是哪几种，它们往往和你预想的不一样。</p>
+</section>
+
+<section class="act">
+<h2>动手看 50 条</h2>
+<p><code>data/qa/records.json</code> 是文档问答系统的 50 条记录，虚构的，里面混入了错误。逐条判断，正确就按回车，有问题就用几个字描述。大约要 20 分钟，请不要跳过：</p>
+<pre data-lang="powershell">python site/code/s7_01_review.py</pre>
+<p>描述先随便写，看到第 20 条左右，再回头统一说法，比如“数字错误”“编造”。这个过程叫<strong>归类</strong>，类别是从数据里长出来的，不是事先定好的。</p>
+<pre data-lang="powershell">python site/code/s7_01_review.py --summary</pre>
+<pre data-lang="powershell">python site/code/s7_01_review.py --answer</pre>
+<p>最后一条命令会和参考标签比较。不一致的地方最值得想：可能是你看漏了，也可能是“什么叫正确”本来就没有说清楚。例如，回答多说了一句没有依据的话，算对还是算错？</p>
+<details><summary>查看代码</summary><pre data-src="s7_01_review.py"></pre></details>
+
+<h3>写下你的评分标准</h3>
+<p>根据刚才的分歧，写出 5 条左右的判断规则，每条配一个例子。7-3 课会把它交给模型评委。</p>
+</section>
+
+<section class="observe">
+<h2>接下来该修什么</h2>
+<p>按“出现次数 × 严重程度”排序，而不是只看次数：</p>
+<table>
+<tr><th>问题</th><th>次数</th><th>严重程度</th><th>可能的改法</th></tr>
+<tr><td>编造资料里没有的内容</td><td>5</td><td>高</td><td>引用核对，4-6 课</td></tr>
+<tr><td>和资料相反</td><td>3</td><td>高</td><td>看是检索错了，还是理解错了</td></tr>
+<tr><td>数字错误</td><td>3</td><td>高</td><td>要求摘抄原文</td></tr>
+<tr><td>找错资料</td><td>2</td><td>中</td><td>混合检索，4-5 课</td></tr>
+<tr><td>回答不完整</td><td>1</td><td>低</td><td>暂时不改</td></tr>
+</table>
+<div class="quiz" data-answer="2"><p>系统刚上线，还没有真实记录。怎么办？</p>
+<ol><li>等有了记录再说</li><li>请 5 个同事各问 10 个问题，保存全部记录</li><li>让模型生成 1000 个问题</li></ol>
+<p class="why">同事不知道系统内部是怎么实现的，问法更接近真实用户。模型生成的问题往往太规整。</p></div>
+<div class="quiz" data-answer="3"><p>为什么不能让模型代替你看这 50 条？</p>
+<ol><li>模型看得太慢</li><li>模型没有权限</li><li>你需要自己弄清楚什么是好、什么是坏，否则也无法判断模型评得对不对</li></ol>
+<p class="why">先有人的标准，再让模型模仿这个标准，顺序不能反。</p></div>
+</section>

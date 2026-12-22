@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文档问答</title>
+<style>
+  body { font: 16px/1.7 system-ui, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 16px; color: #222; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 10px; font: inherit; border: 1px solid #888; border-radius: 6px; }
+  button { padding: 10px 16px; font: inherit; border: 1px solid #888; border-radius: 6px; background: #fff; cursor: pointer; }
+  #answer { white-space: pre-wrap; margin-top: 24px; }
+  #sources, #status { color: #555; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>文档问答</h1>
+<p>回答由 AI 根据产品文档生成，可能有误，请以出处为准。</p>
+<form>
+  <input name="question" aria-label="问题" placeholder="例如：失败以后会重试几次？" required minlength="2" maxlength="500">
+  <button>提问</button>
+</form>
+<p id="status" role="status"></p>
+<div id="answer" aria-live="polite"></div>
+<ul id="sources"></ul>
+<p id="vote" hidden><button data-vote="up">有帮助</button> <button data-vote="down">没帮助</button></p>
+<script>
+const $ = s => document.querySelector(s);
+const token = () => {
+  let t = sessionStorage.getItem("token");
+  if (!t && (t = prompt("请输入访问令牌"))) sessionStorage.setItem("token", t);
+  return t;
+};
+const post = (url, body, signal) => fetch(url, { method: "POST", signal, body: JSON.stringify(body),
+  headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() } });
+let running, answerId;
+
+function handle(event, data) {
+  if (event === "answer") {
+    $("#status").textContent = "";
+    $("#answer").textContent = data.text;  // 只用 textContent，模型输出的 HTML 不会被执行
+    $("#sources").replaceChildren(...data.sources.map((s, i) => Object.assign(document.createElement("li"), { textContent: `[${i + 1}] ${s}` })));
+    answerId = data.id;
+    $("#vote").hidden = false;
+  } else $("#status").textContent = data.text || data.message;
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  running?.abort();  // 重新提问时，取消上一个
+  running = new AbortController();
+  $("#answer").textContent = ""; $("#sources").replaceChildren(); $("#vote").hidden = true;
+  $("#status").textContent = "已提交";
+  try {
+    const r = await post("/ask", { question: e.target.question.value }, running.signal);
+    if (r.status === 401) { sessionStorage.removeItem("token"); throw new Error("令牌不正确，请重新提问"); }
+    if (!r.ok) throw new Error("请求失败：" + r.status);
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let buffer = "";;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const parts = (buffer += value).split(/\r?\n\r?\n/);  // 事件之间用空行分隔，一次可能只收到半个
+      buffer = parts.pop();
+      for (const p of parts) {
+        const field = name => p.split(/\r?\n/).filter(l => l.startsWith(name + ":")).map(l => l.slice(name.length + 1).trim()).join("\n");
+        if (field("data")) handle(field("event"), JSON.parse(field("data")));
+      }
+    }
+  } catch (err) {
+    if (err.name !== "AbortError") $("#status").textContent = err.message;
+  }
+});
+$("#vote").addEventListener("click", async e => {
+  if (!e.target.dataset.vote) return;
+  await post("/feedback", { id: answerId, vote: e.target.dataset.vote });
+  $("#vote").hidden = true;
+  $("#status").textContent = "谢谢你的评价";
+});
+</script>
+</body>
+</html>

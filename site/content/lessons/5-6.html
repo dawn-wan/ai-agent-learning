@@ -1,0 +1,65 @@
+<p class="lead">一群 Agent 开会讨论，听起来很厉害，账单也很厉害。这一课讲清楚多 Agent 真正的好处在哪里，以及什么时候不该用。</p>
+
+<section class="think">
+<h2>真正的好处是隔离上下文</h2>
+<p>很多人以为多 Agent 的意义是“扮演不同角色”。其实更实在的好处是：<strong>每个子 Agent 有一张干净的桌子</strong>。它读了 50 页日志，只交回 3 句结论，那 50 页不会堆在主 Agent 的上下文里。</p>
+<p>值得拆分的三种情况：</p>
+<ul>
+<li><strong>子任务要读大量资料，但结论很短。</strong>比如翻日志、查文档。</li>
+<li><strong>子任务互不依赖，可以同时进行。</strong></li>
+<li><strong>需要不同的工具和权限。</strong>能读客户数据的那个，不给它发邮件的工具。</li>
+</ul>
+
+<h3>两种协作方式</h3>
+<table>
+<tr><th></th><th>主从（派活）</th><th>交接（转接）</th></tr>
+<tr><td>过程</td><td>主 Agent 派任务，收回结论，自己答复</td><td>把整个对话转给另一个 Agent，由它继续</td></tr>
+<tr><td>像什么</td><td>经理和下属</td><td>客服把电话转给另一个部门</td></tr>
+<tr><td>谁对用户负责</td><td>始终是主 Agent</td><td>接手的那一个</td></tr>
+<tr><td>主要风险</td><td>任务说明不清楚，子 Agent 做错方向</td><td>转来转去，没人解决</td></tr>
+</table>
+
+<h3>代价</h3>
+<ul>
+<li><strong>费用翻几倍。</strong>每个子 Agent 都有自己的系统提示词、工具说明和多步循环。</li>
+<li><strong>信息会丢失。</strong>子 Agent 看不到用户的原话，只看到主 Agent 转述的任务。</li>
+<li><strong>排查更难。</strong>错误可能出在派活、执行、汇报的任何一环。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>值班负责人和三位专家</h2>
+<p>子 Agent 其实就是一个<strong>工具</strong>：输入任务说明，输出结论。所以不需要新的框架，用 2-7 课的 <code>mini_agent</code> 就能实现：</p>
+<pre data-lang="powershell">python site/code/s5_06_multi.py</pre>
+<pre data-src="s5_06_multi.py"></pre>
+<p>重点看 <code>task</code> 参数的描述：“对方看不到你们的对话，要写清背景、已知线索、要回答什么”。<strong>多 Agent 系统的大部分问题，都出在这份任务说明上。</strong></p>
+
+<h3>和单个 Agent 比一比</h3>
+<p>用 2-8 课的日志助手回答同一个问题：</p>
+<pre data-lang="powershell">python site/code/s2_08_log_agent.py "报表任务今天失败了好几次，分别是什么原因？"</pre>
+<p>填好这张表，再下结论：</p>
+<table>
+<tr><th></th><th>单个 Agent</th><th>多个 Agent</th></tr>
+<tr><td>找到的原因（日志里共 3 个相关故障）</td><td></td><td></td></tr>
+<tr><td>总 token</td><td></td><td></td></tr>
+<tr><td>用时</td><td></td><td></td></tr>
+</table>
+<p>我们的日志只有 400 多行，单个 Agent 很可能更划算。如果日志是 40 万行，情况就不同了。</p>
+
+<h3>练习</h3>
+<ol>
+<li>把任务说明的描述改成只有两个字“任务”，看子 Agent 的表现有什么变化。</li>
+<li>加一位“复核专家”：只给它结论和证据，不给推理过程，让它独立判断证据是否支持结论。</li>
+<li>一步派出多个任务时，现在是依次执行的。改成并行（可以借用 2-7 课练习的成果），看用时减少了多少。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>哪种情况最适合拆出子 Agent？</p>
+<ol><li>需要读 30 份合同，每份只摘出到期日和金额</li><li>写一封三句话的邮件</li><li>各步骤都要反复参考同一份完整的上下文</li></ol>
+<p class="why">读得多、结论短、互不依赖，三个条件都满足。第三种情况拆开后，每个子 Agent 都要重读一遍上下文，反而更差。</p></div>
+<div class="quiz" data-answer="2"><p>两个子 Agent 同时修改同一个文件，会发生什么？</p>
+<ol><li>框架会自动合并</li><li>互相覆盖，或者改出彼此矛盾的内容</li><li>速度翻倍</li></ol>
+<p class="why">经验法则：<strong>读可以并行，写要收拢到一处</strong>。让子 Agent 提建议，由主 Agent 统一修改。</p></div>
+</section>

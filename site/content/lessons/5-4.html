@@ -1,0 +1,43 @@
+<p class="lead">审批人可能两小时后才点同意，这期间服务可能重启了三次。这一课让流程停在原地，等人回来再继续。</p>
+
+<section class="think">
+<h2>每走一步，存一次档</h2>
+<p>2-6 课用 <code>input()</code> 等人审批，程序一关就全丢了。3-4 课我们自己把消息存进了数据库。LangGraph 把这件事做成了<strong>检查点</strong>：每执行完一个节点，自动保存完整的状态，和游戏的自动存档一样。</p>
+<p>有了存档，就能做三件事：</p>
+<ul>
+<li><strong>停下来等人。</strong><code>interrupt()</code> 保存状态并退出，线程不用一直等着。</li>
+<li><strong>从断点恢复。</strong>带着同一个 <code>thread_id</code> 再来，就从停下的地方继续。它相当于流程实例编号。</li>
+<li><strong>翻看历史。</strong>每一步的状态都在，可以查清是哪一步出的错。</li>
+</ul>
+
+<div class="warn"><p><strong>最重要的一条规则：恢复时，被中断的那个节点会从头重新执行。</strong>不是从 <code>interrupt()</code> 那一行继续，而是整个函数再跑一遍，只是这次 <code>interrupt()</code> 会直接返回审批结果。所以 <code>interrupt()</code> 之前不能扣款、发邮件。把有副作用的操作单独放进后面的节点。</p></div>
+</section>
+
+<section class="act">
+<h2>发起、重启、审批</h2>
+<p>下面每条命令都是一次全新的进程，中间没有任何程序在运行。不需要 API Key：</p>
+<pre data-lang="powershell">python site/code/s5_04_approval.py start A2</pre>
+<pre data-lang="powershell">python site/code/s5_04_approval.py list A2</pre>
+<pre data-lang="powershell">python site/code/s5_04_approval.py yes A2</pre>
+<pre data-src="s5_04_approval.py"></pre>
+<p>观察：第三条命令里，<code>load</code> 没有重新执行，说明它是从存档恢复的。再运行一次 <code>yes A2</code>，会被拒绝，因为流程已经结束。</p>
+
+<h3>练习</h3>
+<ol>
+<li>在 <code>approve</code> 函数的 <code>interrupt()</code> 之前加一句 <code>print("发送审批通知")</code>，从头走一遍，数一数它打印了几次。这就是那条规则的含义。然后把通知挪到单独的节点里。</li>
+<li>增加“修改金额后同意”的选项：审批人可以把 300 改成 200。</li>
+<li>处理超时：发起 24 小时后没有人审批，就自动拒绝。提示：流程本身不会自己醒来，需要一个定时任务去找出这些流程。</li>
+</ol>
+<details><summary>第 1 题答案</summary><p>打印两次：发起时一次，恢复时又一次。如果那是一条短信，审批人就会收到两遍。</p></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="3"><p>退款节点执行时，钱退了，但还没来得及存档，程序就崩溃了。恢复后会怎样？</p>
+<ol><li>自动跳过退款</li><li>流程报错，无法恢复</li><li>退款节点会再执行一次，所以必须用流程编号做幂等</li></ol>
+<p class="why">存档在节点完成之后才写入。这和消息队列的“至少投递一次”是同一个问题，解法也一样。</p></div>
+<div class="quiz" data-answer="1"><p>两个审批人几乎同时点了“同意”，怎么防止退两次？</p>
+<ol><li>恢复之前检查流程是否仍在等待，并对这个流程加锁，退款本身也要幂等</li><li>提醒审批人不要同时点</li><li>LangGraph 会自动处理</li></ol>
+<p class="why">示例里只做了状态检查。两个进程同时通过检查的情况，仍然需要数据库锁或者幂等来兜底。</p></div>
+<div class="note"><p>示例用 SQLite 保存存档，适合学习和单机。多台服务器时，换成 PostgreSQL 版本的检查点（<code>langgraph-checkpoint-postgres</code>），流程代码不用改。</p></div>
+</section>

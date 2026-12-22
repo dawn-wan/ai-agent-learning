@@ -1,0 +1,59 @@
+<p class="lead">在你电脑上能跑，离能上线还差四样东西：打包、发布和回滚、监控、告警。</p>
+
+<section class="think">
+<h2>和普通服务有什么不同</h2>
+<p>部署 Java 服务的经验大都能直接用。不同之处在于：</p>
+<ul>
+<li><strong>提示词和模型也是“代码”。</strong>改一句提示词，影响可能比改一百行代码还大。它们要进版本库、要评测、要能回滚。</li>
+<li><strong>模型可能在你没有发布的时候变化。</strong>服务商更新或下线模型时，你的效果会跟着变。所以要写明具体的版本，并且每天定时评测。</li>
+<li><strong>请求时间长。</strong>停止服务时，要留足时间让正在回答的请求结束。</li>
+<li><strong>费用是一个需要实时监控的指标。</strong></li>
+</ul>
+
+<h3>灰度发布</h3>
+<p>离线评测通过，也不代表线上一定更好。先让 5% 的用户使用新版本，比较两个版本的错误率、拒绝率、好评率和费用，没有问题再逐步放大。前提是<strong>每条记录都带有版本号</strong>。</p>
+</section>
+
+<section class="act">
+<h2>打包</h2>
+<pre data-src="deploy/Dockerfile"></pre>
+<p>逐条列出要复制的文件，虽然啰嗦，但能避免把 <code>.env</code> 打进镜像。镜像一旦推送出去，里面的密钥就等于公开了。</p>
+<p>在 <code>site/code</code> 目录下构建：</p>
+<pre data-lang="powershell">docker build -f site/code/deploy/Dockerfile -t doc-qa site/code</pre>
+
+<h2>和监控一起启动</h2>
+<pre data-src="deploy/compose.yml"></pre>
+<pre data-src="deploy/Caddyfile"></pre>
+<p>在 <code>deploy</code> 目录新建 <code>.env</code>，填好 <code>LLM_BASE_URL</code>、<code>LLM_API_KEY</code>、<code>LLM_MODEL</code>、<code>APP_TOKENS</code>（用单引号包住整个 JSON）。先检查配置，再启动：</p>
+<pre data-lang="powershell">docker compose -f site/code/deploy/compose.yml config -q</pre>
+<pre data-lang="powershell">docker compose -f site/code/deploy/compose.yml up -d --build</pre>
+
+<h2>看哪些指标</h2>
+<table>
+<tr><th>类别</th><th>指标</th><th>异常说明什么</th></tr>
+<tr><td>可用</td><td>错误率、95 分位用时</td><td>服务或模型出了问题</td></tr>
+<tr><td>费用</td><td>每小时 token、每次回答的 token</td><td>被滥用，或者进入了死循环</td></tr>
+<tr><td>质量</td><td>拒绝率、差评率、引文核对不通过的比例</td><td>检索坏了、文档没更新、模型变了</td></tr>
+<tr><td>使用</td><td>提问次数、缓存命中率</td><td>有没有人真的在用</td></tr>
+</table>
+<p>前两类和普通服务一样。<strong>第三类最容易被忘掉</strong>：一切正常返回 200，但是全都答成了“资料里没有提到”。告警规则里有专门的一条：</p>
+<pre data-src="deploy/alerts.yml"></pre>
+<div class="note"><p>示例只定义了告警规则。要真正收到通知，还需要部署 Alertmanager，或者接入公司现有的告警平台。</p></div>
+
+<h3>练习：演练一次回滚</h3>
+<ol>
+<li>用 <code>APP_VERSION=v1</code> 构建并启动。</li>
+<li>故意把提示词改坏，构建 <code>v2</code> 并发布，在 <code>http://localhost:9090</code> 查询 <code>sum by (version, result) (qa_requests_total)</code>。</li>
+<li>把 <code>APP_VERSION</code> 改回 <code>v1</code>，运行 <code>docker compose up -d --no-build</code>，看多久能恢复。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>为什么 Dockerfile 的 CMD 要用数组写法？</p>
+<ol><li>否则停止信号会发给 shell，应用收不到，正在回答的请求会被强行中断</li><li>启动更快</li><li>镜像更小</li></ol>
+<p class="why">数组写法让应用成为 1 号进程，直接收到停止信号，从而优雅退出。Java 服务也是一样。</p></div>
+<div class="quiz" data-answer="3"><p>没有发布任何新版本，好评率却从 80% 掉到 60%。先查什么？</p>
+<ol><li>服务器的 CPU</li><li>前端页面的样式</li><li>模型版本是否有变化、文档是否更新过、用户的问题类型是否变了</li></ol>
+<p class="why">这正是需要每天定时评测的原因：能很快分清是模型变了，还是用户变了。</p></div>
+</section>

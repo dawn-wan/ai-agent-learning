@@ -1,0 +1,62 @@
+<p class="lead">上一课的向量检索，会把 <code>BB-4031</code> 和 <code>BB-4013</code> 搞混。这一课把关键词检索请回来，让两种方法互补，并学会用数字判断检索好不好。</p>
+
+<section class="think">
+<h2>两个各有所长的图书管理员</h2>
+<table>
+<tr><th></th><th>关键词检索</th><th>向量检索</th></tr>
+<tr><td>怎么找</td><td>看有没有相同的词</td><td>看意思像不像</td></tr>
+<tr><td>擅长</td><td>编号、命令、专有名词</td><td>换了一种说法的问题</td></tr>
+<tr><td>不擅长</td><td>“重新跑起来”和“恢复”对不上</td><td>只差一个数字的编号</td></tr>
+</table>
+<h3>BM25：关键词检索怎么打分</h3>
+<p>你用过的 Elasticsearch，默认就是用 BM25 打分。三条规则：</p>
+<ol>
+<li>词出现得越多，分越高，但增长会越来越慢。出现 10 次，不会比出现 5 次重要一倍。</li>
+<li>词越罕见，越值钱。“BB-4031”只在一处出现，“任务”到处都是。</li>
+<li>文档越长越要打折，否则长文档总占便宜。</li>
+</ol>
+
+<h3>怎么合并两份结果</h3>
+<p>两边的分数不是一个量纲：BM25 可能是 8.3，余弦相似度是 0.71，不能直接相加。简单可靠的办法是<strong>只看名次</strong>：每份名单里，第 n 名得 <code>1/(60+n)</code> 分，加起来重新排。这叫倒数排名融合（RRF）。两边都靠前的，自然排到最前。</p>
+
+<h3>重排：先海选，再面试</h3>
+<p>检索要在成千上万块里快速挑选，只能粗略比较。<strong>重排模型</strong>把问题和每一块放在一起仔细读，判断得更准，但是慢，所以只用它处理前 20 名。海选用便宜的，面试用认真的。</p>
+</section>
+
+<section class="act">
+<h2>动手比较</h2>
+<h3>练习：先写两个小函数</h3>
+<pre data-lang="powershell">Copy-Item site/code/s4_05_exercise.py practice/</pre>
+<pre data-lang="powershell">python practice/s4_05_exercise.py</pre>
+<pre data-src="s4_05_exercise.py"></pre>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s4_05_answer.py"></pre></details>
+
+<h3>完整实现</h3>
+<pre data-src="hybrid.py"></pre>
+<p>中文没有空格，这里用了一个朴素的办法：每相邻两个字当成一个词。“签名密钥”变成“签名、名密、密钥”。虽然会产生没意义的词，但不需要词典，对检索足够用。</p>
+
+<h3>用数字说话</h3>
+<p>测试集在 <code>data/qa/questions.json</code>，共 50 题，其中 43 题在文档里有答案。先只测关键词检索，不需要 API Key：</p>
+<pre data-lang="powershell">python site/code/s4_05_compare.py</pre>
+<pre data-src="s4_05_compare.py"></pre>
+<p>你应该会看到：第 1 条就对的占 77%，前 3 条里有正确文档的占 95%。没找到的那两题，都是<strong>用户换了说法</strong>。然后加上向量，再加上重排：</p>
+<pre data-lang="powershell">python site/code/s4_05_compare.py --vector</pre>
+<pre data-lang="powershell">python site/code/s4_05_compare.py --rerank</pre>
+<p>重排默认用你的聊天模型代替，每题多一次调用。想用专门的重排模型，按 <code>.env.example</code> 末尾的说明配置，例如百炼的 <code>qwen3-rerank</code>。</p>
+<div class="note"><p>我们只有 20 块文档，关键词检索已经很强，混合检索带来的提升可能不大，甚至没有。这很正常：<strong>要不要加一个部件，由你自己的数据说了算。</strong></p></div>
+</section>
+
+<section class="observe">
+<h2>三个指标，各看什么</h2>
+<ul>
+<li><strong>召回率@k</strong>：正确的资料有没有进前 k 条。没进来，后面全白搭，所以最先看它。</li>
+<li><strong>第 1 条就对的比例</strong>：排得准不准。</li>
+<li><strong>平均倒数排名</strong>：正确答案排第 1 得 1 分，第 2 得 0.5，第 3 得 0.33，综合反映名次。</li>
+</ul>
+<div class="quiz" data-answer="3"><p>召回率@20 是 98%，召回率@3 是 60%。最该做什么？</p>
+<ol><li>换一个向量模型</li><li>重新切分文档</li><li>加上重排，把已经找到的资料往前提</li></ol>
+<p class="why">资料基本都找到了，只是名次靠后，这正是重排的用武之地。如果召回率@20 本身就低，重排也救不了。</p></div>
+<div class="quiz" data-answer="1"><p>为什么 RRF 不直接把两边的分数相加？</p>
+<ol><li>两种分数的范围和含义不同，相加会让其中一种完全主导</li><li>相加的计算太慢</li><li>分数有可能是负数</li></ol>
+<p class="why">就像把百米成绩的秒数和跳远的米数加在一起。只看名次就没有这个问题。</p></div>
+</section>

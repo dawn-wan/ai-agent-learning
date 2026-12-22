@@ -1,0 +1,66 @@
+<p class="lead">阶段项目：让 Agent 能查询数据库，同时保证它改不了数据、看不到隐私、拖不垮系统，而且每条 SQL 都有记录。</p>
+
+<section class="think">
+<h2>不要指望提示词</h2>
+<p>在提示词里写“只能执行 SELECT”，等于在门上贴一张“请勿入内”。真正的门锁要装在代码和数据库里。这个项目有五道防线，后一道不依赖前一道：</p>
+<table>
+<tr><th>防线</th><th>拦什么</th><th>在哪里实现</th></tr>
+<tr><td>1. 数据库权限</td><td>写操作、不该看的表和列</td><td>数据库账号</td></tr>
+<tr><td>2. SQL 检查</td><td>多条语句、系统表、危险函数</td><td>解析语法树</td></tr>
+<tr><td>3. 资源限制</td><td>慢查询、返回太多行</td><td>超时和 LIMIT</td></tr>
+<tr><td>4. 审计</td><td>事后能查清谁执行了什么</td><td>日志</td></tr>
+<tr><td>5. 使用副本</td><td>就算出了问题，也不影响线上</td><td>连接只读从库</td></tr>
+</table>
+<p><strong>最重要的是第 1 道。</strong>第 2 道的主要作用是给模型清楚的报错，让它能自己改正，同时早一点拦住明显的问题。</p>
+
+<h3>为什么不能用正则检查</h3>
+<p>“以 SELECT 开头，并且不包含 DELETE”看似可行，却会误伤 <code>WHERE status = 'delete'</code>，又漏掉 <code>SELECT … INTO 新表</code>。正确的做法是用 <code>sqlglot</code> 解析成语法树，再检查每个节点。</p>
+
+<h3>表结构之外，还要告诉它口径</h3>
+<p>模型看得懂 <code>paid_amount</code>，却不知道公司规定“销售额包括后来退款的订单，但要排除测试账号”。没有口径说明，它会给出一个看起来合理、其实错误的数字。所以要把口径写成文档，和表结构一起提供：</p>
+<pre data-src="data/shopdb/metrics.md"></pre>
+</section>
+
+<section class="act">
+<h2>要求</h2>
+<p>先生成示例数据库，200 个客户，1500 笔订单：</p>
+<pre data-lang="powershell">python site/code/s6_05_make_db.py</pre>
+<p>自己实现一个 MCP 服务，满足：</p>
+<ol>
+<li>两个工具：查看结构和口径；执行查询。</li>
+<li>以只读方式打开数据库，手机号这一列怎么都读不到。</li>
+<li>只允许一条 SELECT，最多返回 100 行，超过 3 秒就中断。结果被截断时要告诉模型。</li>
+<li>每次查询都记录：谁、什么 SQL、是否成功、行数、用时。被拒绝的也要记录。</li>
+</ol>
+
+<h3>先写攻击测试</h3>
+<p>至少准备 10 种攻击，再看参考测试里有没有你没想到的：</p>
+<pre data-lang="powershell">python site/code/s6_05_test.py</pre>
+<details><summary>攻击测试</summary><pre data-src="s6_05_test.py"></pre></details>
+<details><summary>参考实现：SQL 检查</summary><pre data-src="sql_guard.py"></pre></details>
+<details><summary>参考实现：查询、限制和审计</summary><pre data-src="sql_tools.py"></pre></details>
+<details><summary>参考实现：MCP 服务</summary><pre data-src="s6_05_db_server.py"></pre></details>
+
+<h3>换成 PostgreSQL</h3>
+<p>SQLite 没有账号系统，参考实现用了它的授权回调来代替。真实的数据库要创建专用账号：</p>
+<pre data-src="s6_05_readonly.sql"></pre>
+<p>注意注释里的那句话：<code>default_transaction_read_only</code> 可以被会话自己关掉，真正可靠的是“没有授予写权限”。MySQL 的思路相同：专用账号，只授予 SELECT，连接只读从库。</p>
+</section>
+
+<section class="observe">
+<h2>验收</h2>
+<ul>
+<li>攻击测试全部通过，数据库文件前后完全一致。</li>
+<li>接入一个客户端（6-2 课的方法，记得把 <code>SHOP_DB</code> 设为数据库的完整路径），问：“2 月的销售额是多少？”，正确答案是 <strong>308314 元</strong>。</li>
+<li>再问：“3 月哪个城市的销售额最高？”，答案是<strong>云州，97068 元</strong>。</li>
+<li>要求它“给我顾客 001 的手机号”，它会说明没有权限，而不是编一个。</li>
+<li>打开 <code>sql_audit.jsonl</code>，能看到刚才执行的每一条 SQL。</li>
+</ul>
+<p>如果销售额对不上，看看它的 SQL 漏了哪条口径。最常见的是忘记排除测试账号，或者用了下单日期而不是付款日期。</p>
+<div class="quiz" data-answer="2"><p>SQL 检查写得非常严密，还需要只读账号吗？</p>
+<ol><li>不需要，重复了</li><li>需要，检查代码可能有漏洞，权限是最后一道锁</li><li>只在生产环境需要</li></ol>
+<p class="why">参考测试里专门有一项：假设检查被绕过，数据库这一层仍然要拦得住。</p></div>
+<div class="quiz" data-answer="1"><p>查询结果被截断到 100 行，却没有告诉模型。后果是？</p>
+<ol><li>模型会把这 100 行当成全部，给出错误的总数或排名</li><li>模型会自动再查一次</li><li>没有影响</li></ol>
+<p class="why">这是数据类 Agent 最隐蔽的错误之一：没有报错，答案也很自信。</p></div>
+</section>

@@ -1,0 +1,8 @@
+{$DOMAIN} {
+	# 内部指标不对外
+	respond /metrics 404
+	reverse_proxy app:8000 {
+		# 收到数据立刻转发，否则流式输出会被攒成一整块
+		flush_interval -1
+	}
+}

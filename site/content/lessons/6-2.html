@@ -1,0 +1,65 @@
+<p class="lead">这一课写一个 MCP 服务，然后让 Claude 或 VS Code 直接用上你的工具。</p>
+
+<section class="think">
+<h2>和 @tool 几乎一样</h2>
+<p>官方 SDK 的写法和你在 2-2 课写的 <code>@tool</code> 很像：函数名、文档字符串、类型标注，自动变成工具说明。写好说明的那些原则也完全适用。</p>
+<p>有三点要特别注意：</p>
+<ul>
+<li><strong>stdio 方式下，不能用 <code>print</code>。</strong>标准输出是通信通道，多打印一个字，客户端就无法解析。日志要用 <code>logging</code>，它默认写到标准错误。</li>
+<li><strong>报错要用 <code>ToolError</code>。</strong>普通异常的内容不会告诉客户端，模型只能看到“执行失败”，不知道怎么改。</li>
+<li><strong>标注（annotations）只是声明。</strong><code>readOnlyHint</code> 告诉客户端“这个工具只读”，客户端可以据此决定要不要弹窗确认。但它是服务自己说的，不可信的服务完全可以撒谎。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>写服务</h2>
+<pre data-src="s6_02_server.py"></pre>
+
+<h3>第一步：用调试工具检查</h3>
+<p>官方的 Inspector 是一个网页界面，可以手动调用每个工具，需要安装 Node.js：</p>
+<pre data-lang="powershell">mcp dev site/code/s6_02_server.py</pre>
+<p>如果你的 Node 版本太低无法启动，可以跳过，直接用下一步，或者用 6-1 课的原始客户端测试。</p>
+
+<h3>第二步：接入一个客户端</h3>
+<p>任选一个你在用的。下面的路径要换成你电脑上的<strong>完整路径</strong>，而且 Python 要用虚拟环境里的那一个，否则会找不到依赖。</p>
+<p>Claude Code，一条命令：</p>
+<pre data-lang="powershell">claude mcp add bluebird -- C:\你的目录\ai-agent-learning\.venv\Scripts\python.exe C:\你的目录\ai-agent-learning\site\code\s6_02_server.py</pre>
+<p>Claude 桌面版：编辑 <code>%APPDATA%\Claude\claude_desktop_config.json</code>，保存后完全退出再打开：</p>
+<pre data-lang="json">
+{
+  "mcpServers": {
+    "bluebird": {
+      "command": "C:\\你的目录\\ai-agent-learning\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\你的目录\\ai-agent-learning\\site\\code\\s6_02_server.py"]
+    }
+  }
+}
+</pre>
+<p>VS Code：在工作区根目录新建 <code>.mcp.json</code>，内容和上面相同。</p>
+<p>然后问它：“daily-report 为什么失败？该怎么改？”，看它有没有先后调用 <code>list_jobs</code> 和 <code>search_docs</code>。</p>
+
+<h3>练习</h3>
+<ol>
+<li>加一个工具 <code>resume_job</code>，恢复任务。想清楚它的标注该怎么写。</li>
+<li>故意在 <code>list_jobs</code> 里加一句 <code>print("调试")</code>，看客户端的反应，然后改成 <code>logging</code>。</li>
+<li>把 2-8 课的日志查询工具也做成一个 MCP 服务，以后写代码时就能直接问日志。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>排查清单</h2>
+<table>
+<tr><th>现象</th><th>先检查</th></tr>
+<tr><td>客户端里看不到服务</td><td>配置文件的 JSON 格式、是否完全重启了客户端</td></tr>
+<tr><td>启动失败，找不到模块</td><td>是否用了虚拟环境里的 Python、是否是完整路径</td></tr>
+<tr><td>连上了但报解析错误</td><td>代码或依赖库里有没有 <code>print</code></td></tr>
+<tr><td>模型不用你的工具</td><td>工具说明写得是否清楚，见 2-2 课</td></tr>
+<tr><td>提示拒绝连接（HTTP 方式）</td><td>地址要带 <code>/mcp</code></td></tr>
+</table>
+<div class="quiz" data-answer="3"><p>工具里写了 <code>raise ValueError("任务不存在，可选 A、B")</code>，模型会看到什么？</p>
+<ol><li>“任务不存在，可选 A、B”</li><li>完整的错误堆栈</li><li>只有“执行失败”，看不到具体原因</li></ol>
+<p class="why">SDK 会隐藏意外的异常，防止泄露内部信息。想让模型看到，就要明确地用 <code>ToolError</code>。</p></div>
+<div class="quiz" data-answer="1"><p>要把服务部署到网上给全公司使用，最先补上什么？</p>
+<ol><li>身份验证，以及“每个人只能操作自己的任务”</li><li>更多的工具</li><li>更漂亮的说明</li></ol>
+<p class="why">stdio 方式靠操作系统的账号隔离；一旦开放网址，任何能访问它的人都能暂停任务。8-2 课会讲以用户身份执行。</p></div>
+</section>

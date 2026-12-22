@@ -1,0 +1,60 @@
+<p class="lead">框架很多，每隔几个月又冒出新的。这一课不背 API，而是看清它们都在解决什么问题，学会怎么选。</p>
+
+<section class="think">
+<h2>用你写过的东西去认识框架</h2>
+<p>你在第 2、3 阶段写过的每个部件，在框架里都有对应物：</p>
+<table>
+<tr><th>你写的</th><th>框架里通常叫</th></tr>
+<tr><td><code>Agent.run</code> 里的循环</td><td>agent loop、runner</td></tr>
+<tr><td><code>@tool</code> 装饰器</td><td>tool、function tool</td></tr>
+<tr><td><code>approve</code>、<code>prepare</code>、<code>on_event</code></td><td>middleware、hooks、callbacks</td></tr>
+<tr><td><code>SessionStore</code></td><td>session、checkpointer</td></tr>
+<tr><td><code>MemoryStore</code></td><td>memory、store</td></tr>
+<tr><td>主 Agent 派活</td><td>handoff、subagent</td></tr>
+</table>
+<h3>常见的选择</h3>
+<table>
+<tr><th>框架</th><th>语言</th><th>特点</th><th>适合</th></tr>
+<tr><td>LangChain <code>create_agent</code></td><td>Python、TypeScript</td><td>几行代码得到一个 Agent，中间件丰富，能接各家模型</td><td>快速搭建，要换模型</td></tr>
+<tr><td>LangGraph</td><td>Python、TypeScript</td><td>把流程画成图，持久化和人工介入做得好</td><td>复杂的业务流程</td></tr>
+<tr><td>OpenAI Agents SDK</td><td>Python、TypeScript</td><td>抽象很少，容易上手</td><td>主要使用 OpenAI 的模型</td></tr>
+<tr><td>Claude Agent SDK</td><td>Python、TypeScript</td><td>把 Claude Code 做成了库，自带读写文件和执行命令的能力</td><td>编程、处理文件类的 Agent</td></tr>
+<tr><td>Google ADK</td><td>Python、Java 等</td><td>多语言，工作流和多 Agent</td><td>使用 Google 云</td></tr>
+<tr><td>Microsoft Agent Framework</td><td>.NET、Python 等</td><td>AutoGen 和 Semantic Kernel 的后继者</td><td>微软技术栈</td></tr>
+<tr><td>Spring AI</td><td>Java</td><td>和 Spring 生态融为一体，第 9 阶段会学</td><td>现有的 Java 系统</td></tr>
+</table>
+<p>以上核对于 2026 年 12 月。这张表很快会过时，选择的方法不会。</p>
+</section>
+
+<section class="act">
+<h2>用框架重做一遍客服</h2>
+<pre data-lang="powershell">python site/code/s5_05_create_agent.py</pre>
+<pre data-src="s5_05_create_agent.py"></pre>
+<p>对照 2-7 课的 <code>mini_agent.py</code>，回答这几个问题：</p>
+<ul>
+<li>最大步数对应哪个参数？注意 <code>recursion_limit</code> 数的是图的步数，一次“模型加工具”算两步。</li>
+<li>第二个问题没有提到订单号，它为什么能听懂？</li>
+<li>工具抛出异常时，默认会怎样？把 <code>query_order</code> 改成抛异常试一试，再去文档里查怎么把错误交还给模型。</li>
+</ul>
+<div class="warn"><p>用 DeepSeek 时，思考内容必须原样传回（2-1 课），通用的 OpenAI 接入类不一定会保留这个字段。遇到相关的 400 报错，可以在 <code>LLM_EXTRA</code> 里关闭思考：<code>{"extra_body": {"thinking": {"type": "disabled"}}}</code>。框架替你隐藏了细节，出问题时，还是要靠你懂得细节。</p></div>
+
+<h3>练习：写一份选型报告</h3>
+<p>从上表挑两个框架，用它们实现同一个小任务（2-6 课的退款助手，带人工审批），然后写半页纸的比较：代码量、审批怎么实现、怎么写单元测试、报错信息是否看得懂、你会选哪个。</p>
+</section>
+
+<section class="observe">
+<h2>自己写还是用框架</h2>
+<table>
+<tr><th>倾向自己写</th><th>倾向用框架</th></tr>
+<tr><td>流程简单，一个循环就够</td><td>需要持久化、中断恢复、可视化</td></tr>
+<tr><td>对延迟、提示词要精细控制</td><td>要接很多种模型和数据源</td></tr>
+<tr><td>团队能看懂每一行</td><td>多个团队需要统一的写法</td></tr>
+</table>
+<p>无论选哪个，都建议<strong>把业务工具写成普通函数</strong>，和框架隔开。以后换框架，只改一层薄薄的包装。</p>
+<div class="quiz" data-answer="2"><p>评估一个框架时，最应该先验证什么？</p>
+<ol><li>GitHub 的星标数</li><li>你最难的那个需求（比如审批、错误处理、测试）能不能顺利实现</li><li>官方示例能不能跑起来</li></ol>
+<p class="why">官方示例总是能跑的。难点往往在示例没有展示的地方。</p></div>
+<div class="quiz" data-answer="3"><p>框架升级后，接口全变了。怎样的代码结构损失最小？</p>
+<ol><li>所有代码都写在框架的类里</li><li>锁定旧版本，永远不升级</li><li>工具、提示词、评测集都独立于框架，只有很薄的一层适配</li></ol>
+<p class="why">尤其是评测集：换完之后跑一遍，马上知道效果有没有变差。</p></div>
+</section>

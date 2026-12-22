@@ -1,0 +1,73 @@
+<p class="lead">用户说“刚才那个回答不对”，你能找到那一次运行的每一步吗？这一课给 Agent 加上链路追踪。</p>
+
+<section class="think">
+<h2>就是 AI 版的 SkyWalking</h2>
+<p>你用 SkyWalking 看过一个请求经过网关、订单服务、数据库，各花了多少时间。Agent 的链路是一样的，只是每一段换成了“调用模型”和“执行工具”：</p>
+<pre data-lang="text">
+invoke_agent                     12.4 秒   共 8,210 token
+├─ chat 模型                       2.1 秒   输入 1,020  输出 85
+├─ execute_tool search_logs        0.1 秒
+├─ chat 模型                       3.0 秒   输入 2,400  输出 60
+├─ execute_tool read_code          0.1 秒   报错：没有这个文件
+└─ chat 模型                       7.0 秒   输入 4,100  输出 545
+</pre>
+<p>一眼就能看出：时间花在最后一次生成上，而且中间有一次读错了文件。</p>
+
+<h3>为什么用 OpenTelemetry</h3>
+<p>它是可观测领域的通用标准，就像日志界的 SLF4J。代码按标准写一次，数据可以发给 Jaeger、SkyWalking、各种云监控，或者专门的大模型观测平台，不用改代码。它还为大模型规定了字段名，例如 <code>gen_ai.request.model</code>、<code>gen_ai.usage.input_tokens</code>。</p>
+<div class="note"><p>大模型的这部分规范目前还处于开发阶段，字段名可能会变。把设置字段的代码集中在一个文件里，改起来就很容易。</p></div>
+
+<h3>要不要记录对话内容</h3>
+<p>不记录，出了问题很难查；记录了，日志里就全是用户的隐私。建议：</p>
+<ul>
+<li><strong>默认只记数字和名称</strong>，不记内容。</li>
+<li>确实需要时才打开，先脱敏，并限制谁能查看、保存多久。</li>
+<li>脱敏用的正则一定会漏，所以它是补充手段，不能代替权限控制。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>不改原来的代码，加上追踪</h2>
+<p>2-7 课把 <code>_ask</code> 和 <code>_act</code> 拆成了单独的方法，现在只要继承并包一层：</p>
+<pre data-src="tracing.py"></pre>
+<p>先用假模型看效果，不需要 API Key：</p>
+<pre data-lang="powershell">python site/code/s7_05_trace.py --demo</pre>
+<p>树里有一个 ✗，是故意读取了不存在的文件。</p>
+
+<h3>在 Jaeger 里看</h3>
+<p>用 Docker 启动 Jaeger。数据只保存在内存里，停止后就清空：</p>
+<pre data-lang="powershell">docker run --rm --name jaeger -p 16686:16686 -p 4318:4318 cr.jaegertracing.io/jaegertracing/jaeger:2.23.0</pre>
+<p>另开一个终端：</p>
+<pre data-lang="powershell">python site/code/s7_05_trace.py "预支付接口大量超时，是什么问题？"</pre>
+<p>然后打开 <code>http://localhost:16686</code>，选择服务 <code>log-agent</code>。</p>
+<details><summary>查看代码</summary><pre data-src="s7_05_trace.py"></pre></details>
+
+<h3>脱敏</h3>
+<pre data-src="redact.py"></pre>
+<pre data-lang="powershell">python site/code/s7_05_test.py</pre>
+<details><summary>测试代码</summary><pre data-src="s7_05_test.py"></pre></details>
+
+<h3>练习</h3>
+<ol>
+<li>在返回给用户的结果里附上 <code>trace_id</code>。用户反馈问题时，凭它就能找到那一次运行。</li>
+<li>打开 <code>TRACE_CONTENT=1</code>，再跑一次，看看多了哪些内容。</li>
+<li>给脱敏规则加一条：你所在行业特有的敏感编号。别忘了写一个“不能误伤”的测试。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>从坏回答回到那一步</h2>
+<p>拿到一条错误的回答，按这个顺序看：</p>
+<ol>
+<li>最后一次调用模型时，正确的信息<strong>在不在</strong>上下文里？</li>
+<li>不在：往前找，是没有搜索，还是搜错了词，还是工具报错了？</li>
+<li>在：是被别的内容淹没了，还是提示词有歧义？</li>
+</ol>
+<p>找到原因后，把这个问题加进评测集。这样，每一次投诉都会让系统变得更好。</p>
+<div class="quiz" data-answer="2"><p>把整条链路里每一段的 token 都加起来，结果比账单多了一倍。为什么？</p>
+<ol><li>服务商少收了钱</li><li>外层的 <code>invoke_agent</code> 已经是汇总，和里面每次调用重复计算了</li><li>脱敏增加了 token</li></ol>
+<p class="why">统计费用时，只加最里层调用模型的那些段。</p></div>
+<div class="quiz" data-answer="3"><p>为什么用批量方式（BatchSpanProcessor）发送？</p>
+<ol><li>数据更准确</li><li>可以自动脱敏</li><li>在后台发送，追踪系统变慢或者挂了，也不会拖慢 Agent</li></ol>
+<p class="why">观测系统绝不能影响业务。这和异步写日志是同样的道理。</p></div>
+</section>

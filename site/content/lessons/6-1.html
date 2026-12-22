@@ -1,0 +1,64 @@
+<p class="lead">你写的工具，只有你自己的程序能用。MCP 让一次写好的工具，能被 Claude、VS Code 和其他 Agent 直接使用。</p>
+
+<section class="think">
+<h2>AI 世界的 JDBC</h2>
+<p>没有 JDBC 的时候，每种数据库都要写一套专门的代码。有了统一的接口，任何程序配上驱动，就能连接任何数据库。</p>
+<p>MCP（模型上下文协议）解决的是同一个问题：10 个 AI 应用要接 20 个系统，各写各的就是 200 份对接代码；都遵守 MCP，就只要 10 + 20 份。</p>
+<table>
+<tr><th>JDBC</th><th>MCP</th></tr>
+<tr><td>你的 Java 程序</td><td>主机：Claude、VS Code，或者你写的 Agent</td></tr>
+<tr><td>JDBC 接口</td><td>MCP 客户端</td></tr>
+<tr><td>MySQL 驱动</td><td>MCP 服务</td></tr>
+<tr><td><code>getMetaData()</code></td><td><code>tools/list</code>：问一问你会什么</td></tr>
+<tr><td><code>executeQuery()</code></td><td><code>tools/call</code>：请执行</td></tr>
+</table>
+<div class="note"><p>MCP 不会让模型变聪明，它只规定<strong>怎么发现和调用工具</strong>。模型看到的，仍然是 2-2 课学过的工具说明。</p></div>
+
+<h3>服务能提供三种东西</h3>
+<table>
+<tr><th>类型</th><th>谁决定使用</th><th>例子</th></tr>
+<tr><td>工具（Tools）</td><td>模型</td><td>暂停任务、搜索文档</td></tr>
+<tr><td>资源（Resources）</td><td>应用或用户</td><td>用户选中一篇文档，附到对话里</td></tr>
+<tr><td>提示词（Prompts）</td><td>用户</td><td>点一下“排查失败任务”，自动填好提问</td></tr>
+</table>
+<p>工具用得最多，各种客户端都支持。资源和提示词的支持程度不一。</p>
+
+<h3>两种连接方式</h3>
+<ul>
+<li><strong>stdio</strong>：客户端在本机启动服务，通过标准输入输出对话。适合个人使用，不用开端口。</li>
+<li><strong>Streamable HTTP</strong>：服务部署在网上，多人共用一个网址。这时必须考虑登录和权限。</li>
+</ul>
+<p>你可能还会见到“HTTP + SSE”方式，它已经被弃用，新项目不要使用。</p>
+</section>
+
+<section class="act">
+<h2>看看线上到底传了什么</h2>
+<p>先安装依赖。MCP 的 Python SDK 2.x 要求 <strong>Python 3.11 或更高版本</strong>：</p>
+<pre data-lang="powershell">pip install -r requirements-advanced.txt</pre>
+<p>下面这个客户端没有使用 SDK，只是往子进程里写一行 JSON，再读一行 JSON：</p>
+<pre data-lang="powershell">python site/code/s6_01_raw.py</pre>
+<pre data-src="s6_01_raw.py"></pre>
+<p>对照输出，找到这几处：</p>
+<ul>
+<li><code>inputSchema</code> 就是 2-2 课的 <code>parameters</code>，换了个名字。</li>
+<li>工具出错时，返回的是 <code>isError: true</code> 加上说明文字，让模型有机会改正。</li>
+<li>每个请求都带着 <code>_meta</code>，里面有协议版本。因为 2026-07-28 版协议是<strong>无状态</strong>的，服务不记得你是谁，部署多台也不用保持会话，和 REST 接口一样。</li>
+</ul>
+<div class="warn"><p>很多教程讲的是旧版协议，里面有 <code>initialize</code> 握手和 <code>Mcp-Session-Id</code>。新版已经去掉了它们。看教程时，先确认它对应的协议版本。</p></div>
+
+<h3>动手改</h3>
+<ol>
+<li>把 <code>META</code> 里的协议版本改成 <code>2020-01-01</code>，看服务怎么回答。</li>
+<li>给 <code>search_docs</code> 传一个空的参数对象，看报错是协议错误还是 <code>isError</code>。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="2"><p>你的 Agent 只调用自己项目里的三个函数，需要 MCP 吗？</p>
+<ol><li>需要，这是标准</li><li>不需要，直接用 <code>@tool</code> 更简单</li><li>需要，否则模型无法调用工具</li></ol>
+<p class="why">MCP 的价值在于共享和复用。只有自己用时，它只是多一层进程通信。</p></div>
+<div class="quiz" data-answer="1"><p>从网上装了一个第三方 MCP 服务，最需要担心什么？</p>
+<ol><li>它在你的电脑上以你的身份运行，工具说明里也可能藏有给模型的恶意指令</li><li>它可能不支持中文</li><li>它会让模型变慢</li></ol>
+<p class="why">装一个 stdio 服务，等于运行一个陌生程序。只用可信来源，固定版本，更新前看一下改了什么。</p></div>
+</section>

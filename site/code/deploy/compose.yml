@@ -1,0 +1,44 @@
+# 在 site/code/deploy 目录下，新建 .env 填写变量，然后运行：docker compose up -d --build
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: doc-qa:${APP_VERSION:-dev}
+    restart: unless-stopped
+    environment:                       # 逐项列出，缺少必填项时直接报错
+      LLM_BASE_URL: ${LLM_BASE_URL:?}
+      LLM_API_KEY: ${LLM_API_KEY:?}
+      LLM_MODEL: ${LLM_MODEL:?}
+      APP_TOKENS: ${APP_TOKENS:?}
+      APP_VERSION: ${APP_VERSION:-dev}
+      DAILY_TOKENS_PER_USER: ${DAILY_TOKENS_PER_USER:-50000}
+      DAILY_TOKENS_TOTAL: ${DAILY_TOKENS_TOTAL:-500000}
+    volumes:
+      - app-data:/data
+    mem_limit: 512m
+    stop_grace_period: 70s             # 要比应用自己的退出时间长
+
+  caddy:                               # 自动申请 HTTPS 证书，只有它对外开放
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    restart: unless-stopped
+    ports: ["127.0.0.1:9090:9090"]     # 只能在服务器本机访问，用 SSH 隧道查看
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+
+volumes:
+  app-data:
+  caddy-data:
+  prometheus-data:

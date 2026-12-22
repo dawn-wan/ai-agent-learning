@@ -74,7 +74,9 @@ def execute(tools: dict[str, Tool], name: str, raw_args: str, timeout: float = 3
     pool = ThreadPoolExecutor(max_workers=1)
     try:
         # 按字段逐个取值，而不是 model_dump()，这样嵌套的对象不会变成字典
-        future = pool.submit(t.func, **{k: getattr(args, k) for k in t.args.model_fields})
+        # model_extra 是模型定义之外的参数，只有 6-3 课的 MCP 工具会用到
+        values = {k: getattr(args, k) for k in t.args.model_fields} | (args.model_extra or {})
+        future = pool.submit(t.func, **values)
         return to_text(future.result(timeout=timeout))
     except FatalError:
         raise

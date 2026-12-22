@@ -1,0 +1,66 @@
+<p class="lead">阶段项目：做一个技术文档问答系统，用 50 道题证明它有多好。重点不是“能回答”，而是<strong>你说得出它的正确率</strong>。</p>
+
+<section class="think">
+<h2>为什么检索和回答要分开打分</h2>
+<p>答错一道题，可能有两种完全不同的原因：</p>
+<table>
+<tr><th>现象</th><th>原因</th><th>该改什么</th></tr>
+<tr><td>正确的资料没有找到</td><td>检索的问题</td><td>切分、混合检索、重排、改写问题</td></tr>
+<tr><td>资料找到了，还是答错</td><td>回答的问题</td><td>提示词、模型、资料的排列方式</td></tr>
+<tr><td>资料里没有，却给了答案</td><td>编造</td><td>引用核对、拒绝的规则</td></tr>
+</table>
+<p>如果只有一个总分 82%，你不知道该改哪里。分开之后，每一次改动都有明确的目标。</p>
+
+<h3>50 道题怎么来</h3>
+<ul>
+<li><strong>用用户的语气写</strong>，不要抄文档的原句。写“为什么我的任务总是晚 8 个小时”，而不是“默认时区是什么”。</li>
+<li><strong>每篇文档都要覆盖到</strong>，数字、命令、规则、原因都要有。</li>
+<li><strong>大约七分之一是没有答案的问题</strong>，用来检验它会不会编造。</li>
+<li>每题写明正确的文档、参考答案，以及必须出现的关键词。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>第一步：在青鸟文档上跑通</h2>
+<p>把 4-5 到 4-7 课的内容组合起来，在 <code>practice</code> 里自己写一遍：检索、带出处的回答、评测脚本。评测至少输出这六个数字：检索正确、回答正确、资料找到却答错、没有答案时拒绝、不该拒绝却拒绝、引文有误。</p>
+<pre data-lang="powershell">python site/code/s4_08_qa.py --eval</pre>
+<details><summary>参考实现（自己做完再看）</summary><pre data-src="s4_08_qa.py"></pre></details>
+
+<h2>第二步：换成真实的文档</h2>
+<p>选一个你熟悉的开源项目，它的文档最好是 Markdown 格式，并且许可证允许使用。例如 FastAPI，MIT 许可证，8-3 课正好要用到它：</p>
+<pre data-lang="powershell">git clone --depth 1 https://github.com/fastapi/fastapi practice/fastapi</pre>
+<pre data-lang="powershell">python site/code/s4_08_qa.py --docs practice/fastapi/docs/en/docs "How do I stream a response?"</pre>
+<p>你会立刻遇到教学数据里没有的麻烦：</p>
+<ul>
+<li>文档里有大量特殊标记和引用代码文件的语法，需要先清洗。</li>
+<li>有的文档很长，块数从 20 变成几千，每次启动都重新计算就太慢了，该换成 4-4 课的数据库。</li>
+<li>更新日志这类页面会干扰结果，需要排除。</li>
+<li>文档是英文，你用中文提问，关键词检索完全失效，向量检索的价值就体现出来了。</li>
+</ul>
+<p>为它写 50 道题。这一步没有捷径，大约要花三四个小时，但<strong>这份测试集就是你作品里最有说服力的部分</strong>。</p>
+</section>
+
+<section class="observe">
+<h2>验收</h2>
+<ul>
+<li>真实文档上，检索正确率不低于 85%，回答正确率不低于 75%。</li>
+<li>没有答案的问题，拒绝率不低于 80%。</li>
+<li>至少做过三次改进，每次都记录改了什么、分数怎么变化。包括那些<strong>改了没用</strong>的尝试。</li>
+<li>随机抽 5 个回答，点开出处，内容对得上。</li>
+</ul>
+<h3>改进记录的写法</h3>
+<pre data-lang="text">
+版本  改动                     检索   回答   拒绝   每题 token
+v1    只用关键词检索            71%    60%    71%    1900
+v2    加上向量，混合检索        88%    73%    71%    1900
+v3    重排                      92%    78%    71%    3400
+v4    提示词写明“不要推测”      92%    77%    100%   3400
+</pre>
+<p>这张表是<strong>示意</strong>，数字是编的，你要填上自己测出来的结果。这样的表格放进 README，胜过一千字的介绍。</p>
+<div class="quiz" data-answer="3"><p>改了提示词，回答正确率从 76% 变成 78%（50 题里多对了 1 题）。能说明变好了吗？</p>
+<ol><li>能，数字提高了</li><li>能，但要再改一次提示词</li><li>不能，1 题的差距可能只是随机波动，应该多跑几次再比较</li></ol>
+<p class="why">同一个版本连跑两次，结果都可能差一两题。7-4 课会教你怎么判断差距是不是真的。</p></div>
+<div class="quiz" data-answer="1"><p>你反复对着这 50 题改提示词，终于达到了 98%。上线后效果却一般。最可能的原因是？</p>
+<ol><li>过度迎合了这 50 题，应该留一部分题目平时不看</li><li>线上的模型不一样</li><li>用户问得太多</li></ol>
+<p class="why">这叫过拟合。7-2 课会讲怎样划分开发集和测试集。</p></div>
+</section>

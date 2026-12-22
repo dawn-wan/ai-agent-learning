@@ -1,0 +1,50 @@
+<p class="lead">大多数 AI 业务都可以用五种基本结构拼出来。这一课把它们各写一遍，每种只要十来行。</p>
+
+<section class="think">
+<h2>五种结构，对应五种你熟悉的东西</h2>
+<table>
+<tr><th>结构</th><th>做什么</th><th>Java 里像什么</th><th>适合</th></tr>
+<tr><td>串联</td><td>上一步的输出交给下一步，中间检查</td><td>责任链</td><td>能拆成固定步骤的任务</td></tr>
+<tr><td>路由</td><td>先分类，再走不同的流程</td><td>策略模式</td><td>几类输入差别很大</td></tr>
+<tr><td>并行</td><td>同时做互不依赖的几件事，再合并</td><td><code>CompletableFuture.allOf</code></td><td>要多个角度，或者要快</td></tr>
+<tr><td>调度者和执行者</td><td>由模型临时决定拆成哪些子任务</td><td>Fork/Join</td><td>子任务事先不知道</td></tr>
+<tr><td>生成和评审</td><td>一个写，一个挑毛病，循环改进</td><td>代码评审</td><td>有明确的合格标准</td></tr>
+</table>
+<p>“并行”和“调度者”容易混淆：并行的几件事是<strong>你写死的</strong>，调度者的子任务是<strong>模型现场想出来的</strong>。</p>
+
+<h3>为什么拆开会更好</h3>
+<p>一段提示词里塞 10 条要求，模型常常顾此失彼。拆成几步，每一步只关注一件事，而且<strong>步骤之间可以用代码检查</strong>：格式不对就停下，不让错误往后传。</p>
+</section>
+
+<section class="act">
+<h2>全部写一遍</h2>
+<pre data-src="s5_02_patterns.py"></pre>
+<p>一次运行一种，看懂了再看下一种：</p>
+<pre data-lang="powershell">python site/code/s5_02_patterns.py 1</pre>
+<pre data-lang="powershell">python site/code/s5_02_patterns.py 5</pre>
+<p>注意几个细节：</p>
+<ul>
+<li><strong>路由</strong>里的“闲聊”没有调用模型。能用固定回复解决的，就不要花钱。</li>
+<li><strong>调度者</strong>限制了最多 4 个子任务，否则它可能一口气拆出 20 个。</li>
+<li><strong>评审</strong>的提示词写明“不要提要求之外的意见”，否则它永远能挑出新毛病，循环停不下来。</li>
+</ul>
+
+<h3>练习：客服回复质检</h3>
+<p>设计一个流程：客服写好回复草稿后，自动检查三件事——有没有承诺退款时间、有没有泄露内部信息、语气是否礼貌。有问题就改写，最多改两次，仍不合格就转给主管。</p>
+<ol>
+<li>先画出流程图，标明每一步用的是哪种结构。</li>
+<li>实现它。哪些检查可以用关键词规则完成，不必调用模型？</li>
+<li>准备 6 条草稿，其中 2 条完全没有问题，确认它不会乱改。</li>
+</ol>
+<details><summary>参考思路</summary><p>三项检查并行执行，外面套一层生成和评审的循环。内部信息可以先用规则扫一遍（内部网址、员工编号的格式），命中就直接判不合格，没命中再交给模型。没有问题的草稿必须<strong>原样返回</strong>，不能让模型“顺手润色”。</p></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>要求模型同时检查代码的安全、性能、命名，结果总有遗漏。最适合改成哪种结构？</p>
+<ol><li>并行：三个检查各用一次调用，再合并</li><li>路由：先判断代码属于哪一类</li><li>调度者：让模型决定检查什么</li></ol>
+<p class="why">三个角度是固定的，也互不依赖。总用时还是一次调用的时间，不过费用是三倍。</p></div>
+<div class="quiz" data-answer="3"><p>“生成和评审”在什么情况下没有用？</p>
+<ol><li>文章比较长的时候</li><li>用中文写作的时候</li><li>说不清楚什么叫合格的时候</li></ol>
+<p class="why">标准模糊，评审意见就会摇摆不定，改来改去并没有变好。先把标准写成能逐条核对的清单。</p></div>
+</section>

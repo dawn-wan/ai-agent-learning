@@ -1,18 +1,18 @@
 # AI Agent 学习网站
 
-给一位 Java 工程师从零学 AI Agent 的课程网站，分批编写。接着写之前先读 `PROGRESS.md`。
+给一位 Java 工程师从零学 AI Agent 的课程网站，71 课已全部写完。修改之前先读 `PROGRESS.md`。
 
 ## 目录
 
 - `site/`：Netlify 发布的全部内容，纯静态。**任何密钥、个人练习都不能放进来。**
   - `content/curriculum.json`：大纲，课程编号、要点、时长、状态的唯一来源
   - `content/lessons/{编号}.html`：课程正文，HTML 片段
-  - `code/`：示例代码，平铺存放，网页通过 `data-src` 直接读取同一份文件
+  - `code/`：示例代码，平铺存放，网页通过 `data-src` 直接读取同一份文件；`java-agent/` 是第 9 阶段的 Maven 项目，`target/` 不能提交
   - `assets/`：`app.js` 路由和渲染，`widgets.js` 互动演示，`highlight.js` 高亮，`style.css` 样式
 - `practice/`：用户自己的练习，不要改动
 - `tools/check.py`：内容检查
 
-## 写一节新课
+## 新增或修改课程
 
 1. 在 `curriculum.json` 找到这一课，按 `points` 编写，写完把 `status` 改为 `done`。
 2. 涉及模型名、接口参数、框架 API 时，先查官方文档，不凭记忆写。

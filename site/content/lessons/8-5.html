@@ -1,0 +1,62 @@
+<p class="lead">老板说：“效果不错，但是太慢，也太贵。”先别急着换模型，先弄清楚时间和钱花在了哪里。</p>
+
+<section class="think">
+<h2>按收益排序的六个办法</h2>
+<table>
+<tr><th>办法</th><th>省钱</th><th>省时间</th><th>风险</th></tr>
+<tr><td>1. 减少步数：能用代码做的不用模型，能一次查完的不查三次</td><td>高</td><td>高</td><td>低</td></tr>
+<tr><td>2. 精简上下文：清理旧的工具结果，少放几块资料</td><td>中</td><td>中</td><td>低</td></tr>
+<tr><td>3. 提示词缓存：固定的内容放前面（3-3 课）</td><td>高</td><td>中</td><td>无</td></tr>
+<tr><td>4. 答案缓存：同样的问题直接返回</td><td>看重复率</td><td>高</td><td>要管好过期和权限</td></tr>
+<tr><td>5. 小模型优先，不行再换大模型</td><td>高</td><td>中</td><td>需要可靠的“合格”判断</td></tr>
+<tr><td>6. 互不依赖的步骤并行执行</td><td>无</td><td>高</td><td>注意限额</td></tr>
+</table>
+<p>顺序很重要。先做 1 到 3，它们几乎没有副作用。</p>
+
+<h3>小模型优先的前提</h3>
+<p>关键是<strong>怎么知道小模型答得不好</strong>。直接问它“你有把握吗”不可靠。要用能验证的标准：引文核对有没有通过、JSON 是否合格、测试有没有通过。没有这样的标准，就不要用这个办法。</p>
+<p>还要算一笔账：如果有一半的问题都要升级到大模型，这些问题就付了两次钱、等了两次。</p>
+
+<h3>感觉上的快</h3>
+<p>用户感受到的，是多久看到第一个字，不是总时间。流式输出、显示进度，不用花一分钱，体验却能明显变好。</p>
+</section>
+
+<section class="act">
+<h2>三种做法，用数字比较</h2>
+<p>在 <code>.env</code> 里加一行便宜模型的名字：</p>
+<pre data-lang="text">
+LLM_SMALL_MODEL=同一家服务商的便宜模型
+</pre>
+<pre data-lang="powershell">python site/code/s8_05_fast.py</pre>
+<pre data-src="s8_05_fast.py"></pre>
+<p>看三件事：正确率有没有下降？有多少题升级到了大模型？缓存命中后用时降到了多少？</p>
+
+<h3>三个可复用的零件</h3>
+<pre data-src="fast.py"></pre>
+<pre data-lang="powershell">python site/code/s8_05_test.py</pre>
+<details><summary>测试代码</summary><pre data-src="s8_05_test.py"></pre></details>
+<p><code>Fallback</code> 就是你熟悉的熔断器，和 Sentinel、Resilience4j 是同一个道理。换备用模型之前，要用评测集确认它的效果，不能等故障那天才第一次使用。</p>
+
+<h3>练习</h3>
+<ol>
+<li>给你 4-8 课的项目画一张时间分布图：检索、每次模型调用、其他，各占多少？可以用 7-5 课的链路追踪。</li>
+<li>挑出占比最大的一项来优化，跑一遍评测，证明效果没有变差。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>降级方案</h2>
+<p>模型服务总有不可用的时候。事先想好每一级怎么办，写进代码：</p>
+<ol>
+<li>重试一次。</li>
+<li>换备用的服务商。</li>
+<li>只返回搜到的资料原文，不生成回答。</li>
+<li>明确告诉用户暂时无法回答，并提供人工渠道。</li>
+</ol>
+<div class="quiz" data-answer="2"><p>答案缓存的键只用了问题文本。会出什么问题？</p>
+<ol><li>命中率太低</li><li>文档更新后仍返回旧答案，还可能把内部资料的答案给了没有权限的人</li><li>占用内存太多</li></ol>
+<p class="why">所有会影响答案的因素都要放进键里：文档版本、权限范围、模型和提示词的版本。</p></div>
+<div class="quiz" data-answer="3"><p>“意思相近的问题也命中缓存”，听起来很好，主要的危险是？</p>
+<ol><li>计算向量太贵</li><li>实现太复杂</li><li>“怎么开启”和“怎么关闭”的向量很接近，会返回相反的答案</li></ol>
+<p class="why">4-2 课讲过，向量分不清细微但关键的差别。除非场景很窄并且仔细测试过，否则只缓存完全相同的问题。</p></div>
+</section>

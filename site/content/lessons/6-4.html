@@ -1,0 +1,79 @@
+<p class="lead">有些事用工具做很笨拙，写几行代码却很简单。这一课让模型写代码办事，并把你的经验写成“技能”，让它照着做。</p>
+
+<section class="think">
+<h2>为什么要让它写代码</h2>
+<p>问“上周哪个城市的销售额环比下降最多”，如果只有查询工具，模型要把几百行数据读进上下文，再心算，又贵又容易错。让它写十行 Python，数据不经过上下文，结果还是精确的。</p>
+<p>但“运行模型写的代码”也是最危险的能力。模型可能写错，也可能被资料里的恶意指令操纵。<strong>绝对不能在你的电脑上直接 <code>exec</code></strong>。</p>
+
+<h3>沙箱要拦住什么</h3>
+<table>
+<tr><th>风险</th><th>Docker 参数</th></tr>
+<tr><td>把数据发到外面、攻击内网</td><td><code>--network none</code></td></tr>
+<tr><td>改坏数据</td><td>挂载时加 <code>readonly</code>，根目录 <code>--read-only</code></td></tr>
+<tr><td>耗尽内存、CPU，无限创建进程</td><td><code>--memory</code>、<code>--cpus</code>、<code>--pids-limit</code></td></tr>
+<tr><td>死循环</td><td>超时后 <code>docker kill</code></td></tr>
+<tr><td>提升权限</td><td><code>--cap-drop ALL</code>、普通用户运行</td></tr>
+</table>
+<div class="note"><p>容器和宿主机共用同一个内核，并非绝对安全。如果是给陌生人使用的服务，应该用隔离更强的方案，例如 gVisor、微型虚拟机，或者专门的代码执行云服务。</p></div>
+
+<h2>技能：写给 Agent 的操作手册</h2>
+<p>新同事第一次写周报，你会给他一份说明：数据在哪、退款怎么算、格式是什么。技能（Skills）就是这样的一份说明，放在一个目录里，主文件叫 <code>SKILL.md</code>。</p>
+<p>好处是<strong>按需读取</strong>，分三层：</p>
+<ol>
+<li>名称和一句描述，一直放在系统提示词里，每个技能只占几十个 token。</li>
+<li>完整的步骤，模型判断需要时才读取。</li>
+<li>附带的参考资料和脚本，步骤里提到时才读取。</li>
+</ol>
+<p>这样，装 50 个技能，也不会撑满上下文。</p>
+<table>
+<tr><th></th><th>工具</th><th>技能</th></tr>
+<tr><td>是什么</td><td>能做的动作</td><td>做事的方法</td></tr>
+<tr><td>例子</td><td>运行 Python 代码</td><td>怎样写出符合公司规定的周报</td></tr>
+</table>
+</section>
+
+<section class="act">
+<h2>沙箱</h2>
+<p>先启动 Docker Desktop，下载镜像：</p>
+<pre data-lang="powershell">docker pull python:3.13-slim</pre>
+<p>先别急着用，<strong>先攻击它</strong>。下面的命令会依次尝试联网、改数据、写系统目录、耗尽内存和死循环，五项都应该被拦住：</p>
+<pre data-lang="powershell">python site/code/s6_04_run_code.py --check</pre>
+<pre data-src="sandbox.py"></pre>
+
+<h2>技能</h2>
+<p>先看一个真实的技能长什么样：</p>
+<pre data-src="data/skills/sales-weekly/SKILL.md"></pre>
+<pre data-src="skills.py"></pre>
+
+<h3>合起来用</h3>
+<pre data-lang="powershell">python site/code/s6_04_run_code.py "写一份 3 月 16 日那一周的销售周报"</pre>
+<p>看轨迹：它应该先读技能，再读列说明，然后写代码。核对结果：</p>
+<ul>
+<li>销售额 <strong>13047.62</strong>，上周 12597.39，环比 <strong>+3.6%</strong>，退款 568.85。</li>
+<li>城市排名：临江、云州、青石。</li>
+<li>青石市缺少 3 月 18 日和 19 日的数据，它有没有发现？如果没有，就在技能里加一步“检查每个城市是否每天都有数据”。<strong>这就是积累经验的方式。</strong></li>
+</ul>
+<p>没有 Docker 也可以运行单元测试，看懂技能怎样按需加载：</p>
+<pre data-lang="powershell">python site/code/s6_04_test.py</pre>
+<details><summary>查看其余代码</summary><pre data-src="s6_04_run_code.py"></pre><pre data-src="s6_04_test.py"></pre></details>
+
+<h3>练习：写一个你自己的技能</h3>
+<p>挑一件你经常做、又有固定讲究的事，比如写提交说明、做代码审查、写周报。写成技能后，用“有技能”和“没有技能”各跑三次，比较差别。</p>
+</section>
+
+<section class="observe">
+<h2>写好技能的要点</h2>
+<ul>
+<li><strong>描述写明什么时候用</strong>，并包含用户会说的词。它是模型决定是否读取的唯一依据。</li>
+<li><strong>只写模型不知道的。</strong>“用 Python 读取 CSV”不用教，“退款不计入销售额”必须写。</li>
+<li><strong>给出格式范例</strong>，比描述格式更有效。</li>
+<li>正文控制在 500 行以内，细节放进附带的文件。</li>
+</ul>
+<div class="note"><p><code>SKILL.md</code> 是一种开放的格式，多种编程助手都支持。别人写的技能，使用前要通读一遍：它是会被执行的指令，还可能带有脚本。</p></div>
+<div class="quiz" data-answer="1"><p>超时后只结束了 <code>docker run</code> 这个命令，会留下什么问题？</p>
+<ol><li>容器还在后台继续运行，占用资源</li><li>镜像会被删除</li><li>没有问题</li></ol>
+<p class="why">命令行只是客户端，容器由 Docker 服务管理，所以必须明确地 kill。</p></div>
+<div class="quiz" data-answer="3"><p>技能从来没有被用上，最可能的原因是？</p>
+<ol><li>正文太短</li><li>没有附带脚本</li><li>描述写得太笼统，比如“处理数据”</li></ol>
+<p class="why">模型只看得到描述。写成“用户要销售周报、环比、城市对比时使用”，它才能对上号。</p></div>
+</section>

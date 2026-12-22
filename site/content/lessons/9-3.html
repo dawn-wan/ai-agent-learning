@@ -1,0 +1,68 @@
+<p class="lead">用 Spring AI 完成检索问答，再把 Java 方法开放成 MCP 服务，最后看看自带的监控指标。</p>
+
+<section class="think">
+<h2>概念对照</h2>
+<table>
+<tr><th>第 4、6 阶段学过的</th><th>Spring AI</th></tr>
+<tr><td><code>Chunk</code></td><td><code>Document</code>：文字加元数据</td></tr>
+<tr><td><code>embed()</code></td><td><code>EmbeddingModel</code></td></tr>
+<tr><td><code>vector_db.search</code></td><td><code>VectorStore.similaritySearch</code></td></tr>
+<tr><td>SQL 里的权限条件</td><td><code>filterExpression("visibility == 'public'")</code></td></tr>
+<tr><td><code>@mcp.tool()</code></td><td><code>@McpTool</code></td></tr>
+<tr><td>OpenTelemetry 埋点</td><td>Micrometer，自动完成</td></tr>
+</table>
+<p><code>VectorStore</code> 是统一的接口，和 JDBC 的思路一样：先用内存实现，需要时换成 pgvector，业务代码不用改。</p>
+</section>
+
+<section class="act">
+<h2>第一步：检索问答</h2>
+<p>除了三个 <code>LLM_*</code> 变量，还要设置 4-2 课用过的 <code>EMBED_BASE_URL</code>、<code>EMBED_API_KEY</code>、<code>EMBED_MODEL</code>，然后重新启动：</p>
+<pre data-lang="powershell">Invoke-RestMethod http://127.0.0.1:8080/ask -Method Post -ContentType "application/json; charset=utf-8" -Body '{"text":"怎么防止同一次触发被重复处理？"}'</pre>
+<pre data-src="java-agent/src/main/java/demo/KnowledgeController.java"></pre>
+<p>注意代码里的那条注释：资料要用参数填充，不要直接拼进模板。资料里常有 JSON 和代码，花括号会被当成模板变量，导致报错。</p>
+<div class="note"><p>框架也提供了现成的 <code>QuestionAnswerAdvisor</code>，几行就能完成检索问答。先手写一遍，知道资料是怎么进入提示词的，以后效果不好时才知道从哪里改。</p></div>
+
+<h3>换成 pgvector</h3>
+<p>把依赖 <code>spring-ai-vector-store</code> 换成 <code>spring-ai-starter-vector-store-pgvector</code>，直接注入 <code>VectorStore</code>，再加上配置：</p>
+<pre data-lang="text" data-title="application.yml">
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/postgres
+  ai:
+    vectorstore:
+      pgvector:
+        initialize-schema: true   # 只在学习时使用，生产环境用脚本建表
+        dimensions: 1024          # 必须和向量模型一致
+</pre>
+<p>这一段没有包含在示例项目里，留作练习。要注意 4-4 课讲过的问题：文档更新时怎么增量同步，删除的文档怎么清理。</p>
+
+<h2>第二步：开放成 MCP 服务</h2>
+<p>加上依赖和注解，应用启动后，地址 <code>http://127.0.0.1:8080/mcp</code> 就是一个 MCP 服务：</p>
+<pre data-src="java-agent/src/main/java/demo/JobMcpTools.java"></pre>
+<p>用你在 6-3 课写的 Python Agent 来连接它，两种语言就这样合作了：</p>
+<pre data-lang="python" data-title="practice/use_java_mcp.py">
+from mcp_tools import McpConnection
+from mini_agent import Agent, print_event
+
+with McpConnection("http://127.0.0.1:8080/mcp", trusted=True) as java:
+    agent = Agent("你是定时任务助手。", java.tools(), on_event=print_event)
+    print(agent.run("哪些任务最近失败了？").text)
+</pre>
+<pre data-lang="powershell">$env:PYTHONPATH = "site/code"; python practice/use_java_mcp.py</pre>
+<div class="warn"><p>示例只监听本机，没有登录。要让别的机器访问，必须先加上身份验证，否则任何人都能调用你的业务方法。</p></div>
+
+<h2>第三步：监控指标</h2>
+<p>提问几次之后，查看 Actuator 的指标：</p>
+<pre data-lang="powershell">Invoke-RestMethod http://127.0.0.1:8080/actuator/metrics/gen_ai.client.token.usage</pre>
+<p>Token 用量、模型调用时间、工具执行时间都自动记录好了，可以接到现有的 Prometheus。对话内容默认不记录，原因见 7-5 课。</p>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="2"><p>把 <code>filterExpression</code> 的条件交给模型来写，可以吗？</p>
+<ol><li>可以，这样更灵活</li><li>权限条件不可以；日期、分类这类筛选可以，但要由代码校验，再和权限条件用“并且”组合</li><li>可以，框架会检查权限</li></ol>
+<p class="why">区分“帮用户缩小范围”和“限制用户能看到什么”。后者永远由代码决定。</p></div>
+<div class="quiz" data-answer="1"><p>同一个业务方法，既要给 Spring AI 的对话用，又要通过 MCP 开放。怎么组织代码？</p>
+<ol><li>业务逻辑放在 Service 里，<code>@Tool</code> 和 <code>@McpTool</code> 的类只做薄薄的包装</li><li>复制两份</li><li>只保留 MCP，让自己也通过 HTTP 调用自己</li></ol>
+<p class="why">两边的权限来源不同（登录用户和 MCP 凭据），所以包装层分开，业务逻辑共用。</p></div>
+</section>

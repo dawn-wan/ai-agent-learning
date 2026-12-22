@@ -1,0 +1,76 @@
+<p class="lead">公司的核心系统还在 JDK 8，用不了 Spring AI。没关系，接入 AI 不需要升级老系统，但要想清楚失败时怎么办。</p>
+
+<section class="think">
+<h2>三种接法</h2>
+<table>
+<tr><th>做法</th><th>优点</th><th>缺点</th><th>适合</th></tr>
+<tr><td>老系统直接调用模型的 HTTP 接口</td><td>最简单，不增加服务</td><td>提示词、重试、解析都写在老系统里，改一句提示词也要发版</td><td>一两个简单的功能</td></tr>
+<tr><td><strong>独立的 Agent 服务，老系统只调用一个普通接口</strong></td><td>AI 部分独立发布、独立评测，老系统改动很小</td><td>多一个服务</td><td>大多数情况</td></tr>
+<tr><td>通过消息队列</td><td>不怕慢，削峰，天然解耦</td><td>不能立刻得到结果</td><td>批量、耗时长的任务</td></tr>
+</table>
+
+<h3>四条原则</h3>
+<ol>
+<li><strong>AI 是锦上添花。</strong>它挂了，原来的流程必须还能走，只是少一条建议。</li>
+<li><strong>不要在数据库事务里调用模型。</strong>模型要跑 10 秒，事务就开 10 秒，连接池很快就被耗尽，锁也一直占着。</li>
+<li><strong>AI 服务只给建议，写数据的还是老系统。</strong>原有的校验、权限、事务全部保留。</li>
+<li><strong>重试必须幂等。</strong>超时不等于失败，对方可能已经处理完了。</li>
+</ol>
+
+<div class="compare">
+<div><h4>错误：事务里调用模型</h4><pre data-lang="java">
+@Transactional
+public void create(Ticket t) {
+    dao.insert(t);
+    String c = ai.classify(t);  // 10 秒，占着连接
+    dao.updateCategory(t.getId(), c);
+}
+</pre></div>
+<div><h4>正确：先提交，再调用，再更新</h4><pre data-lang="java">
+public void create(Ticket t) {
+    ticketService.insert(t);        // 短事务
+    String c = ai.classify(t);      // 没有事务
+    if (c != null) {
+        // 只在用户还没手动分类时才更新
+        ticketService.fillCategoryIfEmpty(t.getId(), c);
+    }
+}
+</pre></div>
+</div>
+<p>右边最后一步的条件更新很重要：模型思考的这 10 秒里，用户可能已经自己选好了分类，不能把它覆盖掉。</p>
+</section>
+
+<section class="act">
+<h2>动手：给老系统加上工单分类</h2>
+<h3>AI 服务（Python）</h3>
+<pre data-src="s9_04_service.py"></pre>
+<p>两个终端都先设置同一个服务密钥，自己随便写一串：</p>
+<pre data-lang="powershell">$env:SERVICE_KEY = "换成你自己的一长串随机字符"</pre>
+<pre data-lang="powershell">uvicorn s9_04_service:app --app-dir site/code --port 8001</pre>
+
+<h3>老系统（JDK 8）</h3>
+<p>只用 JDK 自带的类，重点看超时、重试、熔断和降级：</p>
+<pre data-src="legacy/LegacyAgentClient.java"></pre>
+<p>用 JDK 8 编译并运行，路径换成你的：</p>
+<pre data-lang="powershell">&amp; "C:\你的目录\java8\bin\javac" -encoding UTF-8 -d practice site/code/legacy/LegacyAgentClient.java</pre>
+<pre data-lang="powershell">&amp; "C:\你的目录\java8\bin\java" -cp practice LegacyAgentClient "键盘有划痕，我要退款"</pre>
+
+<h3>制造故障</h3>
+<ol>
+<li>停掉 Python 服务再运行：几秒后得到“没有 AI 建议，按原流程人工分类”，程序没有报错退出。</li>
+<li>把密钥改错：立即返回，不会重试。</li>
+<li>在服务里加一句 <code>time.sleep(25)</code>：第一次超时，第二次重试时用的是同一个编号。想一想：第一次还没算完，第二次就到了，会不会算两遍？</li>
+</ol>
+<details><summary>第 3 题答案</summary><p>会。示例只在完成后才保存结果，两个请求同时在计算时拦不住。严格的做法是：收到请求时先用编号占位，后来的请求等待或返回“处理中”。8-4 课的队列用唯一键解决了这个问题。</p></details>
+</section>
+
+<section class="observe">
+<h2>数据一致性</h2>
+<p>如果 AI 的结果必须最终写回去，比如每张合同都要有摘要，就用你熟悉的<strong>本地消息表</strong>：业务数据和一条“待处理”记录在同一个事务里写入，由后台任务调用 AI，成功后再更新。这样，即使 AI 服务停了一天，恢复后也能自动补齐。</p>
+<div class="quiz" data-answer="2"><p>模型接口偶尔要 40 秒，老系统的页面在同步等待。最好怎么改？</p>
+<ol><li>把超时调到 60 秒</li><li>页面先保存成功，分类在后台完成，稍后显示</li><li>换一个更快的模型就行</li></ol>
+<p class="why">占着 Web 线程等 40 秒，几十个用户就能拖垮整个老系统。让用户先走，结果后补。</p></div>
+<div class="quiz" data-answer="3"><p>Agent 建议“驳回”，老系统应该直接执行吗？</p>
+<ol><li>应该，AI 已经判断过了</li><li>应该，但要记录日志</li><li>不应该，展示为建议，由有权限的人确认后，走原来的驳回接口</li></ol>
+<p class="why">责任要由人承担，原有的权限和校验也不能绕过。下一课的项目就是这样设计的。</p></div>
+</section>

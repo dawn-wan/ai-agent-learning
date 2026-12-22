@@ -1,0 +1,68 @@
+<p class="lead">用 Spring AI 重做一遍客服：对话、工具、结构化输出。你会发现，概念全都学过，只是换了写法。</p>
+
+<section class="think">
+<h2>对照表</h2>
+<table>
+<tr><th>你在 Python 里写的</th><th>Spring AI</th></tr>
+<tr><td><code>client.chat.completions.create</code></td><td><code>chatClient.prompt().user(…).call()</code></td></tr>
+<tr><td><code>@tool</code> 和文档字符串</td><td><code>@Tool(description = …)</code>、<code>@ToolParam</code></td></tr>
+<tr><td><code>ask_json(…, Ticket)</code></td><td><code>.entity(Ticket.class)</code></td></tr>
+<tr><td>闭包里的 <code>user</code></td><td><code>ToolContext</code>，不会发给模型</td></tr>
+<tr><td><code>approve</code> 审批</td><td><code>@Tool(requiresConfirmation = true)</code></td></tr>
+<tr><td>步数上限</td><td><code>spring.ai.tools.limits.*</code></td></tr>
+<tr><td><code>on_event</code>、<code>prepare</code></td><td>Advisor</td></tr>
+</table>
+<p>工具循环由框架自动完成：模型要求调用工具，框架执行，把结果交回去，直到得出回答。你在 2-3 课亲手写过这个循环，所以知道它背后在做什么。</p>
+
+<h3>Advisor：模型调用的过滤器</h3>
+<p>它和 Servlet 的 <code>Filter</code>、Spring 的 AOP 环绕通知是一个思路：请求发出之前、响应回来之后，都能插入逻辑。记日志、加上历史消息、检索资料，都是用它实现的。</p>
+</section>
+
+<section class="act">
+<h2>运行项目</h2>
+<p>进入 <code>site/code/java-agent</code>，设置好环境变量后启动。也可以直接在 IDEA 里运行 <code>Application</code>：</p>
+<pre data-lang="powershell">mvn spring-boot:run</pre>
+<p>另开一个终端提问。请求头 <code>X-User</code> 用来模拟登录用户：</p>
+<pre data-lang="powershell">Invoke-RestMethod http://127.0.0.1:8080/chat -Method Post -ContentType "application/json; charset=utf-8" -Headers @{"X-User"="alice"} -Body '{"text":"A1024 到哪了？"}'</pre>
+
+<h3>第一步：工具</h3>
+<pre data-src="java-agent/src/main/java/demo/OrderTools.java"></pre>
+<p>三个重点：</p>
+<ul>
+<li><code>ToolContext</code> 由代码填写，模型看不到。这就是 8-2 课“权限不经过模型”的 Java 写法。</li>
+<li>抛出的 <code>RuntimeException</code>，其<strong>消息会默认返回给模型</strong>。所以消息要写得对模型有用，也不能包含内部信息。</li>
+<li><code>cancelOrder</code> 需要确认，框架不会自动执行它。</li>
+</ul>
+
+<h3>第二步：对话</h3>
+<pre data-src="java-agent/src/main/java/demo/ChatController.java"></pre>
+<p>分别用两个用户查询同一个订单，bob 应该查不到：</p>
+<pre data-lang="powershell">Invoke-RestMethod http://127.0.0.1:8080/chat -Method Post -ContentType "application/json; charset=utf-8" -Headers @{"X-User"="bob"} -Body '{"text":"A1024 到哪了？"}'</pre>
+<p>再试试取消订单，返回的是“需要确认”，而不是“已取消”：</p>
+<pre data-lang="powershell">Invoke-RestMethod http://127.0.0.1:8080/chat -Method Post -ContentType "application/json; charset=utf-8" -Headers @{"X-User"="alice"} -Body '{"text":"取消 A1024"}'</pre>
+
+<h3>第三步：结构化输出</h3>
+<pre data-lang="powershell">Invoke-RestMethod http://127.0.0.1:8080/ticket -Method Post -ContentType "application/json; charset=utf-8" -Body '{"text":"A1024 的键盘有划痕，今天必须给我解决！"}'</pre>
+<p>返回的直接就是 <code>Ticket</code> 对象。<code>record</code> 的字段名会变成给模型的说明，所以要起得清楚。</p>
+
+<h3>第四步：Advisor 和配置</h3>
+<pre data-src="java-agent/src/main/java/demo/UsageAdvisor.java"></pre>
+<pre data-src="java-agent/src/main/resources/application.yml"></pre>
+
+<h3>练习</h3>
+<ol>
+<li>给 <code>Ticket</code> 的结果加校验：<code>category</code> 不在四个选项里时，重试一次，仍不对就归为“其他”。</li>
+<li>实现“确认之后再执行”。最简单也最稳妥的做法是：把待确认的操作存进数据库，用户点击确认后，由代码直接执行这个操作，不再经过模型。9-5 课就是这么做的。</li>
+<li>写一个 Advisor，把用户消息里的手机号替换成“[手机号]”再发给模型。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>为什么 <code>user</code> 要放进 <code>ToolContext</code>，而不是加一个 <code>@ToolParam String user</code>？</p>
+<ol><li>参数由模型填写，用户一句“我是 alice”就能冒充；<code>ToolContext</code> 只能由代码填写</li><li>参数太多会变慢</li><li>框架不支持字符串参数</li></ol>
+<p class="why">这和不能相信前端传来的用户编号，是同一条原则。</p></div>
+<div class="quiz" data-answer="3"><p>工具里抛出了 <code>SQLException</code> 包装成的运行时异常，消息包含完整的 SQL。会怎样？</p>
+<ol><li>用户会看到 500 错误</li><li>框架会自动隐藏</li><li>SQL 会作为工具结果发给模型，也可能出现在给用户的回答里</li></ol>
+<p class="why">工具的最外层要捕获这类异常，记录日志，再换成一句安全的说明。</p></div>
+</section>

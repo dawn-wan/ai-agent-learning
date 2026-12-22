@@ -1,0 +1,69 @@
+<p class="lead">有的任务要跑十分钟，不可能让浏览器一直等着。而且服务随时可能重启。这一课用任务队列，保证任务不丢、不重、能恢复。</p>
+
+<section class="think">
+<h2>取号排队</h2>
+<p>去银行办业务，先取号，然后坐着等，叫到号再去窗口。长任务也一样：</p>
+<ol>
+<li>接口马上返回一个<strong>任务编号</strong>，不等结果。</li>
+<li>后台的执行者从队列里领任务。</li>
+<li>前端拿着编号来查询进度。</li>
+</ol>
+<p>如果你用过 RocketMQ 或 XXL-JOB，下面这些问题都是老朋友：</p>
+<table>
+<tr><th>问题</th><th>办法</th></tr>
+<tr><td>用户连点三次提交</td><td><strong>幂等键</strong>：同一个键只有一个任务</td></tr>
+<tr><td>执行者中途崩溃</td><td><strong>租约</strong>：领到任务后有时限，到期未续租，别人就能接手</td></tr>
+<tr><td>崩溃的执行者又活过来了</td><td>写结果时检查<strong>任务还归不归自己</strong></td></tr>
+<tr><td>模型服务临时出错</td><td>等一会儿再重试，间隔依次翻倍，有次数上限</td></tr>
+<tr><td>一个用户占满全部资源</td><td><strong>限流</strong>，按用户计算</td></tr>
+</table>
+
+<h3>Agent 任务的特别之处</h3>
+<ul>
+<li><strong>重跑一遍很贵</strong>，所以最好能从断点继续，用 3-4 课的会话存储，或 5-4 课的检查点。</li>
+<li><strong>重跑的路径可能不同</strong>。第一次发了邮件后崩溃，第二次可能再发一封内容不同的。所以每个写操作的工具，都要有自己的幂等键。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>用 SQLite 写一个队列</h2>
+<pre data-src="job_queue.py"></pre>
+<p>核心是 <code>claim</code> 里的那条 <code>UPDATE … RETURNING</code>：查找和占用在同一条语句里完成，所以两个执行者不可能领到同一个任务。PostgreSQL 里常用 <code>SELECT … FOR UPDATE SKIP LOCKED</code> 达到同样的效果。</p>
+<p>测试里有 6 个执行者同时抢 30 个任务，以及执行者崩溃、任务取消等情况：</p>
+<pre data-lang="powershell">python site/code/s8_04_test.py</pre>
+<details><summary>测试代码</summary><pre data-src="s8_04_test.py"></pre></details>
+
+<h3>实际运行</h3>
+<p>第一个终端启动执行者：</p>
+<pre data-lang="powershell">python site/code/s8_04_worker.py work</pre>
+<p>第二个终端提交任务，再用返回的编号查询：</p>
+<pre data-lang="powershell">python site/code/s8_04_worker.py submit "预支付接口大量超时，是什么问题？"</pre>
+<pre data-lang="powershell">python site/code/s8_04_worker.py status 任务编号</pre>
+<p>然后<strong>故意捣乱</strong>：任务执行到一半，按 <code>Ctrl+C</code> 关掉执行者，再重新启动，等租约到期（120 秒），看它有没有接着执行。</p>
+<details><summary>查看代码</summary><pre data-src="s8_04_worker.py"></pre></details>
+
+<h3>练习</h3>
+<ol>
+<li>在 8-3 课的服务里加三个接口：提交任务、查询进度、取消任务。查询时检查任务是否属于当前用户。</li>
+<li>现在崩溃后是从头重跑。用 3-4 课的 <code>SessionStore</code>，改成从断点继续。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>并发多少合适</h2>
+<p>瓶颈通常不是你的服务器，而是模型服务商的限额：每分钟多少次请求、多少 token。估算方法：</p>
+<pre data-lang="text">
+每分钟的 token 限额          200,000
+每个任务平均消耗              20,000
+每分钟最多能完成的任务            10
+每个任务平均用时                 0.5 分钟
+合适的并发数               10 × 0.5 = 5
+</pre>
+<p>超过这个数，多出来的只会收到 429 错误，然后不断重试，反而更慢。</p>
+<div class="quiz" data-answer="2"><p>租约设为 60 秒，但某一步模型调用花了 90 秒。会发生什么？</p>
+<ol><li>任务自动延长</li><li>别的执行者会接手，同一个任务被执行两次</li><li>任务直接失败</li></ol>
+<p class="why">租约要长于单步的最长时间，或者用单独的线程定时续租。</p></div>
+<div class="quiz" data-answer="1"><p>什么时候该把 SQLite 队列换掉？</p>
+<ol><li>执行者需要分布在多台服务器上的时候</li><li>任务超过 100 个的时候</li><li>上线之前必须换掉</li></ol>
+<p class="why">SQLite 是本地文件，不能跨机器共享。换成 PostgreSQL 或消息队列，思路完全相同。</p></div>
+</section>

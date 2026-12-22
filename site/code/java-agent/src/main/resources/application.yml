@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1
+  ai:
+    openai:
+      base-url: ${LLM_BASE_URL}
+      api-key: ${LLM_API_KEY}
+      chat:
+        model: ${LLM_MODEL}
+      embedding:                       # 9-3 课才用到，和第 4 阶段的 EMBED_* 相同
+        base-url: ${EMBED_BASE_URL:${LLM_BASE_URL}}
+        api-key: ${EMBED_API_KEY:${LLM_API_KEY}}
+        model: ${EMBED_MODEL:none}
+    tools:
+      limits:
+        max-total-tool-calls: 20       # 默认 150，对客服来说太多了
+        on-limit-exceeded: throw
+    mcp:
+      server:
+        name: java-agent
+        protocol: streamable
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+server:
+  address: 127.0.0.1                   # 只允许本机访问，示例没有做登录

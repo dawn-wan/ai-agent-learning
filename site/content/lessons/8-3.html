@@ -1,0 +1,55 @@
+<p class="lead">把 Agent 变成网页接口。如果你写过 Spring Boot，这一课会很轻松，难点只有一个：回答要很久，怎么边做边返回，用户走了又怎么停下来。</p>
+
+<section class="think">
+<h2>FastAPI 就是轻量的 Spring Boot</h2>
+<table>
+<tr><th>Spring Boot</th><th>FastAPI</th></tr>
+<tr><td><code>@RestController</code>、<code>@PostMapping</code></td><td><code>@app.post("/chat")</code></td></tr>
+<tr><td><code>@Valid</code> 加 DTO</td><td>Pydantic 类，自动校验，不合格返回 422</td></tr>
+<tr><td>依赖注入、<code>@AuthenticationPrincipal</code></td><td><code>Depends(current_user)</code></td></tr>
+<tr><td>内置的 Tomcat</td><td>uvicorn</td></tr>
+<tr><td>springdoc 生成接口文档</td><td>自带，打开 <code>/docs</code></td></tr>
+<tr><td><code>SseEmitter</code></td><td><code>EventSourceResponse</code></td></tr>
+</table>
+
+<h3>一个必须知道的坑</h3>
+<p>FastAPI 的 <code>async def</code> 接口都跑在<strong>同一个线程</strong>里。如果在里面直接执行一个要等 10 秒的同步调用，整个服务会停住 10 秒，所有用户都在等。所以我们把 Agent 放进单独的线程，用队列把进度传回来。</p>
+
+<h3>为什么要推送进度</h3>
+<p>Agent 要跑 20 秒。只显示转圈，用户会以为卡住了，然后刷新，于是又多花一份钱。告诉他“正在查询订单”，他就愿意等。这里用 1-4 课学过的 SSE。</p>
+</section>
+
+<section class="act">
+<h2>服务代码</h2>
+<pre data-src="s8_03_api.py"></pre>
+<p>把同步的 Agent 接到异步的接口上，是这一课最难的部分：</p>
+<pre data-src="sse_agent.py"></pre>
+<p>用户关闭网页时，FastAPI 会结束这个生成器，执行到 <code>finally</code>，设置停止标记；Agent 走到下一步时发现标记，就抛出 <code>Cancelled</code>。注意，<strong>已经发出去的那一次模型调用无法收回</strong>，停下来的是后面的步骤。</p>
+
+<h3>启动</h3>
+<p>先生成一个令牌。按照它的提示，设置环境变量：</p>
+<pre data-lang="powershell">python site/code/s8_03_api.py</pre>
+<pre data-lang="powershell">uvicorn s8_03_api:app --app-dir site/code</pre>
+<p>打开 <code>http://127.0.0.1:8000/docs</code>，点右上角的 Authorize 填入令牌，就能直接在网页上测试。</p>
+
+<h3>自动测试</h3>
+<p>用假模型启动一个真实的服务，检查鉴权、逐条推送、断开后停止、错误不泄露细节：</p>
+<pre data-lang="powershell">python site/code/s8_03_test.py</pre>
+<details><summary>测试代码</summary><pre data-src="s8_03_test.py"></pre></details>
+
+<h3>练习</h3>
+<ol>
+<li>把 <code>run_streaming</code> 改成在 <code>async def</code> 里直接调用 <code>agent.run()</code>，同时打开两个请求，感受一下“整个服务停住”。</li>
+<li>加上多轮对话：请求里带上会话编号，用 3-4 课的 <code>SessionStore</code> 保存。别忘了检查这个会话<strong>是不是属于当前用户</strong>。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>健康检查接口 <code>/health</code> 里，应该调用一次模型来确认它正常吗？</p>
+<ol><li>不应该，每 30 秒一次会一直花钱，而且模型故障时重启你的服务也没有用</li><li>应该，这样才准确</li><li>应该，但要用便宜的模型</li></ol>
+<p class="why">健康检查用来判断要不要重启这个进程。模型是否可用，应该通过错误率等指标来监控。</p></div>
+<div class="quiz" data-answer="3"><p>流式接口部署到 Nginx 后面，变成了等很久再一次性全部显示。原因是？</p>
+<ol><li>模型变慢了</li><li>浏览器不支持</li><li>Nginx 默认会把响应攒起来再转发，需要关闭缓冲</li></ol>
+<p class="why">在 Nginx 里设置 <code>proxy_buffering off</code>，同时调大 <code>proxy_read_timeout</code>。</p></div>
+</section>
