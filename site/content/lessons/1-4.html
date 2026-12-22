@@ -1,0 +1,59 @@
+<p class="lead">模型写一段长回答可能要十几秒。流式输出让用户马上看到第一个字，是聊天类产品的标配。</p>
+
+<section class="think">
+<h2>总时间没变，感觉快了很多</h2>
+<p>非流式像等一整桌菜做完才上；流式是做好一道上一道。总时间差不多，但用户只需等第一道菜。因此我们关注两个指标：</p>
+<ul>
+<li><strong>首字延迟</strong>：从发出请求到看见第一个字，决定“卡不卡”的感受。</li>
+<li><strong>总耗时</strong>：主要取决于输出多长。想缩短它，就让模型少说点。</li>
+</ul>
+<h3>底层是 SSE</h3>
+<p>SSE（Server-Sent Events）是一种很朴素的协议：HTTP 连接不断开，服务器一行一行往外写。如果你用过 Spring 的 <code>SseEmitter</code>，就是它。响应长这样：</p>
+<pre data-lang="text" data-title="流式响应（简化）">
+data: {"choices":[{"delta":{"role":"assistant","content":""}}]}
+
+data: {"choices":[{"delta":{"content":"杭州"}}]}
+
+data: {"choices":[{"delta":{"content":"是浙江"}}]}
+
+data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
+
+data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":38}}
+
+data: [DONE]
+</pre>
+<p>和非流式的差别：<code>message</code> 变成了 <code>delta</code>，意思是“新增的部分”，你要自己拼起来；<code>finish_reason</code> 在快结束时才出现；<code>usage</code> 要主动要求才给，而且那个分片的 <code>choices</code> 是空的，直接取 <code>choices[0]</code> 会越界。</p>
+</section>
+
+<section class="act">
+<h2>先看原始数据，再用 SDK</h2>
+<p>第一个脚本不用 SDK，直接打印网络上传来的内容：</p>
+<pre data-lang="powershell">python site/code/s1_04_sse_raw.py</pre>
+<details><summary>查看代码</summary><pre data-src="s1_04_sse_raw.py"></pre></details>
+<p>第二个是平时该用的写法。0-4 课学的生成器在这里派上用场了：</p>
+<pre data-lang="powershell">python site/code/s1_04_stream.py</pre>
+<pre data-src="s1_04_stream.py"></pre>
+<div class="note"><p>首字延迟很长，之后却输出飞快？多半是模型在“思考”。思考期间没有正文，部分厂商会通过额外的字段（例如 DeepSeek 的 <code>reasoning_content</code>）把过程传出来。产品里这时应该显示“正在思考”，别让界面看起来像死机了。</p></div>
+
+<h3>练习：能打断的聊天</h3>
+<p>在 <code>practice</code> 里新建 <code>stream_chat_app.py</code>，把上一课的聊天程序改成流式，并满足：</p>
+<ol>
+<li>文字边生成边显示。</li>
+<li>输出过程中按 Ctrl+C，只中断这次回答，程序不退出。</li>
+<li>被打断后输入“继续”，模型能接着刚才的内容说。</li>
+</ol>
+<p>先把用到的文件复制过去：</p>
+<pre data-lang="powershell">Copy-Item site/code/llm.py, site/code/s1_03_chat.py, site/code/s1_04_stream.py practice/</pre>
+</section>
+
+<section class="observe">
+<h2>检查一下结果</h2>
+<p>第 3 条是关键：要让它接得上，<strong>已经输出的半截回答必须存进历史</strong>，并注明是被打断的。</p>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s1_04_answer.py"></pre></details>
+<div class="quiz" data-answer="2"><p>后台任务：每晚给一万条评论分类，结果写进数据库。要用流式吗？</p>
+<ol><li>要，流式更便宜</li><li>不需要，没有人在等着看，非流式更简单</li><li>要，流式更准确</li></ol>
+<p class="why">流式只改变交付方式，不影响价格和质量。没有人盯着屏幕时，选简单的。例外是单次输出特别长时，流式可以避免连接长时间没有数据而超时。</p></div>
+<div class="quiz" data-answer="3"><p>流式输出到一半，网络断了，已经显示的半段话该怎么处理？</p>
+<ol><li>当作完整回答保存</li><li>假装什么都没发生</li><li>标记为不完整，提示用户可以重试</li></ol>
+<p class="why">没收到 <code>finish_reason</code> 就不算正常结束。流式一旦开始，HTTP 状态码早就是 200 了，所以不能靠状态码判断成功。</p></div>
+</section>

@@ -1,0 +1,78 @@
+<p class="lead">这一课把环境一次装好：Python、依赖、大模型的 API Key，最后用脚本确认全部跑通。</p>
+
+<section class="think">
+<h2>先认识几个新名词</h2>
+<table>
+<tr><th>Python 世界</th><th>Java 世界</th><th>说明</th></tr>
+<tr><td><code>pip</code></td><td>Maven 的下载功能</td><td>从 PyPI（相当于中央仓库）下载依赖</td></tr>
+<tr><td><code>requirements.txt</code></td><td><code>pom.xml</code> 的依赖部分</td><td>列出需要哪些包、哪个版本</td></tr>
+<tr><td>虚拟环境 <code>.venv</code></td><td>没有直接对应</td><td>每个项目一个独立的依赖目录</td></tr>
+<tr><td><code>.env</code></td><td>本地的 <code>application.properties</code></td><td>存放密钥等不能提交的配置</td></tr>
+</table>
+<p>为什么需要虚拟环境？Maven 的本地仓库里，同一个包的不同版本可以并存，由各项目的 pom 决定用哪个。而 pip 默认把包装进整个 Python，同一个包只能有一个版本，两个项目需要不同版本就会冲突。虚拟环境给每个项目一套自己的包，问题就没有了。</p>
+</section>
+
+<section class="act">
+<h2>安装与配置</h2>
+<p>下面的命令都在 PowerShell 里执行，并且都在<strong>项目根目录</strong>（有 <code>requirements.txt</code> 的那一层）运行。</p>
+
+<h3>第 1 步：安装 Python 3.12</h3>
+<p>课程用到的 <code>openai</code> 包要求 Python 3.10 以上。先看看电脑上已经有哪些版本：</p>
+<pre data-lang="powershell">py -0</pre>
+<p>没有 3.10 以上的版本就装一个。它可以和旧版本共存，不影响你原来的脚本：</p>
+<pre data-lang="powershell">winget install Python.Python.3.12</pre>
+<p>装完后<strong>关掉终端重新打开</strong>，确认能找到：</p>
+<pre data-lang="powershell">py -3.12 --version</pre>
+
+<h3>第 2 步：创建虚拟环境并安装依赖</h3>
+<pre data-lang="powershell">py -3.12 -m venv .venv</pre>
+<pre data-lang="powershell">.venv\Scripts\Activate.ps1</pre>
+<p>激活成功后，命令行开头会出现 <code>(.venv)</code>。<strong>以后每次新开终端都要先激活。</strong>然后安装依赖：</p>
+<pre data-lang="powershell">python -m pip install -r requirements.txt</pre>
+<div class="note"><p>提示“禁止运行脚本”时，先执行 <code>Set-ExecutionPolicy -Scope Process RemoteSigned</code> 再激活，它只对当前这个窗口生效。</p><p>下载很慢时，在安装命令后面加上国内镜像：<code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code></p><p>Mac 或 Linux 上，创建用 <code>python3.12 -m venv .venv</code>，激活用 <code>source .venv/bin/activate</code>。</p></div>
+
+<h3>第 3 步：选一家大模型，申请 API Key</h3>
+<p>课程代码走的是 OpenAI 兼容接口，多数厂商都支持，换厂商只需要改三个配置。先选一家就行：</p>
+<table>
+<tr><th>厂商</th><th>接口地址</th><th>起步用的模型</th><th>说明</th></tr>
+<tr><td><a href="https://platform.deepseek.com" target="_blank" rel="noopener">DeepSeek</a></td><td><code>https://api.deepseek.com</code></td><td><code>deepseek-flash</code></td><td>国内直连</td></tr>
+<tr><td><a href="https://bailian.console.aliyun.com" target="_blank" rel="noopener">阿里云百炼</a></td><td><code>https://dashscope.aliyuncs.com/compatible-mode/v1</code></td><td><code>qwen-plus</code></td><td>国内直连。官方更推荐用控制台里的专属域名</td></tr>
+<tr><td><a href="https://platform.openai.com" target="_blank" rel="noopener">OpenAI</a></td><td><code>https://api.openai.com/v1</code></td><td><code>gpt-6-luna</code></td><td>需要能访问其接口的网络</td></tr>
+<tr><td><a href="https://platform.claude.com" target="_blank" rel="noopener">Claude</a></td><td><code>https://api.anthropic.com/v1/</code></td><td><code>claude-haiku-5-5</code></td><td>兼容接口用来学习和对比足够，正式项目官方建议用原生接口</td></tr>
+<tr><td><a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a></td><td><code>http://localhost:11434/v1/</code></td><td><code>qwen3:8b</code></td><td>模型在自己电脑上跑，免费；速度和效果取决于显卡</td></tr>
+</table>
+<p>以上信息核对于 2026 年 12 月。模型更新很快，调用报“模型不存在”时，以官网文档为准。</p>
+<div class="warn"><p><strong>先设消费上限。</strong>申请 Key 之后，去控制台充一笔小额，或者设置每月限额。后面写循环时一旦有 bug，它会不停地花钱。</p></div>
+
+<h3>第 4 步：填写 .env</h3>
+<pre data-lang="powershell">Copy-Item .env.example .env</pre>
+<p>打开 <code>.env</code>，启用你选的那一组，填上 Key，像这样：</p>
+<pre data-lang="text" data-title=".env">
+LLM_BASE_URL=https://api.deepseek.com
+LLM_API_KEY=你的Key
+LLM_MODEL=deepseek-flash
+</pre>
+<div class="warn"><p><strong>Key 等于钱包。</strong>不要写进代码、不要截图、不要提交到 GitHub，会有程序专门扫描公开仓库里的 Key。项目的 <code>.gitignore</code> 已经排除了 <code>.env</code>。万一泄露，马上去控制台作废它，只删除提交记录是没用的。</p></div>
+
+<h3>第 5 步：运行检查脚本</h3>
+<pre data-lang="powershell">python site/code/s0_02_check_env.py</pre>
+<p>脚本会逐项检查，哪里不对就告诉你怎么改：</p>
+<details><summary>看看检查脚本的代码</summary><pre data-src="s0_02_check_env.py"></pre></details>
+</section>
+
+<section class="observe">
+<h2>确认全部就绪</h2>
+<p>看到最后一行“全部就绪，可以开始学习了”就成功了。如果卡在调用大模型这一步，对照报错排查：</p>
+<table>
+<tr><th>报错里有</th><th>原因</th><th>处理</th></tr>
+<tr><td><code>401</code> / <code>AuthenticationError</code></td><td>Key 不对</td><td>检查有没有多余的空格，Key 和接口地址是不是同一家的</td></tr>
+<tr><td><code>402</code> 或提示余额不足</td><td>账户没钱了</td><td>去控制台充值</td></tr>
+<tr><td><code>404</code> / <code>NotFoundError</code></td><td>模型名或地址写错</td><td>对照官网文档里的模型名</td></tr>
+<tr><td><code>APIConnectionError</code></td><td>连不上服务器</td><td>检查网络和代理；用 Ollama 时确认它已启动</td></tr>
+<tr><td><code>429</code> / <code>RateLimitError</code></td><td>请求太快或额度用完</td><td>等一会儿再试，或检查额度</td></tr>
+</table>
+<div class="quiz" data-answer="3"><p>你不小心把 API Key 提交到了公开的 GitHub 仓库，第一件事做什么？</p>
+<ol><li>赶紧再提交一次，把 Key 删掉</li><li>把仓库改成私有</li><li>去厂商控制台作废这个 Key，再生成新的</li></ol>
+<p class="why">公开过的 Key 要当作已经被人拿走。旧提交里仍能找到它，改私有也收不回别人已经看到的内容，只有作废才真正止损。</p></div>
+<div class="note"><p>编辑器用你习惯的就行：IDEA 安装 Python 插件，或者用 PyCharm、VS Code。记得把项目的解释器指向 <code>.venv\Scripts\python.exe</code>，否则编辑器会提示找不到包。</p></div>
+</section>

@@ -1,0 +1,57 @@
+<p class="lead">程序重启、换台机器、用户第二天再来，对话都应该能继续。这是你最熟悉的领域：把状态存进数据库。</p>
+
+<section class="think">
+<h2>存什么、怎么存</h2>
+<p>会话就是一串只会追加的消息，最自然的表结构是一行一条：</p>
+<pre data-lang="text" data-title="message 表">
+session_id | seq | body（JSON）                       | created_at
+s1         | 0   | {"role":"user","content":"..."}    | ...
+s1         | 1   | {"role":"assistant","tool_calls"…} | ...
+s1         | 2   | {"role":"tool","tool_call_id":…}   | ...
+</pre>
+<ul>
+<li><strong>整条消息存成 JSON</strong>，不要拆成字段。各家会带上自己特有的字段，拆开就容易丢。</li>
+<li><strong>产生一条就存一条</strong>，不要等全部跑完。Agent 可能运行几分钟，中途崩溃就全没了。</li>
+<li><strong>不修改，不删除。</strong>压缩只影响发送的内容，原始记录是排查问题的依据。</li>
+</ul>
+
+<h3>两个难点</h3>
+<p><strong>并发。</strong>用户在手机和电脑上同时发消息，两个请求都读到 10 条历史，都想写第 11 条。用 <code>(session_id, seq)</code> 做主键，后写的那个会主键冲突，直接拒绝。这就是乐观锁，和你在表里加 <code>version</code> 字段是一回事。</p>
+<p><strong>半路中断。</strong>模型说“我要调用退款”，刚存完，程序崩了。重启后历史里有一个没有结果的调用，直接发出去会报 400。更麻烦的是，<strong>没人知道退款到底执行了没有</strong>。所以要补一条结果，如实写明“执行中断，结果未知，请先查询状态”。</p>
+</section>
+
+<section class="act">
+<h2>实现并制造一次崩溃</h2>
+<pre data-src="session_store.py"></pre>
+<p>下面的脚本模拟了崩溃恢复和并发写入，不需要 API Key：</p>
+<pre data-lang="powershell">python site/code/s3_04_session_demo.py</pre>
+<pre data-src="s3_04_session_demo.py"></pre>
+
+<h3>真正能恢复的聊天</h3>
+<pre data-lang="powershell">python site/code/s3_04_chat.py 测试</pre>
+<pre data-src="s3_04_chat.py"></pre>
+<p>聊几句，直接关掉终端，再运行同样的命令，问它刚才聊了什么。</p>
+
+<h3>练习</h3>
+<ol>
+<li>加一个 <code>list_sessions()</code> 方法：列出所有会话的编号、消息条数、最后更新时间。</li>
+<li>打开两个终端，进入同一个会话，交替发消息，看会发生什么。第二个终端报错之后，怎样处理对用户最友好？</li>
+<li>给消息加上 <code>user_id</code>，保证用户猜到别人的会话编号，也读不到内容。</li>
+</ol>
+<details><summary>参考思路</summary>
+<ul>
+<li>第 1 题：一条 <code>GROUP BY session_id</code> 就够了。</li>
+<li>第 2 题：捕获 <code>Conflict</code>，重新加载历史，提示“这个对话在别处更新了”，让用户确认后再发。不要自动重发，因为上下文已经变了。</li>
+<li>第 3 题：<code>load</code> 和 <code>append</code> 都必须带上 <code>user_id</code> 条件，它来自登录状态，不能来自请求参数。会话编号也要用随机值，不要用自增数字。</li>
+</ul></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>恢复会话时，发现最后一条是没有结果的退款调用。怎么处理最稳妥？</p>
+<ol><li>补一条“结果未知，请先查询退款状态”，让 Agent 先去核实</li><li>自动重新执行一次退款</li><li>删掉这条消息，当作没发生过</li></ol>
+<p class="why">重新执行可能重复退款，删掉则会掩盖可能已经退过款的事实。</p></div>
+<div class="quiz" data-answer="2"><p>为什么要逐条保存，而不是结束后一次性保存？</p>
+<ol><li>逐条保存速度更快</li><li>运行时间长，中途失败时才不会丢掉已经完成的步骤</li><li>数据库不支持批量写入</li></ol>
+<p class="why">模型调用是要花钱的，工具可能已经改了数据。已经发生的事，必须留下记录。</p></div>
+</section>

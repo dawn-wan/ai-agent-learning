@@ -1,0 +1,79 @@
+<p class="lead">把前两课的成果存进数据库，做出第一个完整的 RAG。你会用到的，是熟悉的 PostgreSQL，再加一个扩展。</p>
+
+<section class="think">
+<h2>多了一种类型和一种排序</h2>
+<p>市面上有很多专门的向量数据库，但对大多数项目，PostgreSQL 加上 <strong>pgvector</strong> 扩展就够了。它带来两样新东西：<code>vector</code> 类型，以及计算距离的运算符 <code>&lt;=&gt;</code>。</p>
+<pre data-lang="text" data-title="SQL">
+SELECT heading, content
+FROM chunk
+WHERE visibility = 'public'          -- 普通的条件照常写
+ORDER BY embedding &lt;=&gt; '[0.1, 0.3, …]' -- 余弦距离，越小越像
+LIMIT 4;
+</pre>
+<p>注意它算的是<strong>距离</strong>，相似度等于 1 减去距离。好处很明显：向量和业务数据在一起，事务、备份、权限、JOIN 全都照旧。</p>
+
+<h3>索引原理：先走高速，再走小路</h3>
+<p>没有索引时，要和每一行算一遍距离。几万行还好，上百万行就慢了。B-tree 帮不上忙，因为“相似”没有先后顺序。</p>
+<p>常用的 <strong>HNSW</strong> 索引像一张分层的交通网：上层是高速公路，几步就能到达大致的区域；下层是小路，在附近仔细找。代价是它<strong>只保证大概率找到最近的</strong>，不保证一定。这种“近似”换来了几个数量级的速度。</p>
+
+<h3>过滤的陷阱</h3>
+<p>走 HNSW 索引时，数据库先找出最像的几十条，<strong>再</strong>应用 <code>WHERE</code> 条件。如果只有 1% 的数据符合条件，过滤之后可能一条都不剩，明明有结果却搜不到。对策：</p>
+<ul>
+<li>打开迭代扫描：<code>SET hnsw.iterative_scan = strict_order</code>，结果不够时会继续找。pgvector 0.8 起支持，1.0 起默认开启。</li>
+<li>给过滤的列建普通索引。符合条件的行很少时，直接逐条精确计算反而更快。</li>
+<li>分类固定且数量不多时，用部分索引或分区。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>从启动数据库到回答问题</h2>
+<h3>第一步：用 Docker 启动</h3>
+<p>先打开 Docker Desktop，再运行：</p>
+<pre data-lang="powershell">docker run --name agent-pg -e POSTGRES_PASSWORD=learn -p 127.0.0.1:5433:5432 -d pgvector/pgvector:pg18</pre>
+<p>端口用 5433，避免和你电脑上已有的 PostgreSQL 冲突；只监听本机，别人连不上。以后开机后重新启动它：</p>
+<pre data-lang="powershell">docker start agent-pg</pre>
+<p>没有装依赖的话，再装一次：</p>
+<pre data-lang="powershell">pip install -r requirements.txt</pre>
+
+<h3>第二步：写入</h3>
+<pre data-lang="powershell">python site/code/s4_04_index.py</pre>
+<pre data-src="vector_db.py"></pre>
+<p>立刻<strong>再运行一次</strong>，应该全部显示“没有变化”。然后改动任意一篇文档里的一句话，运行第三次，只会更新那一块。</p>
+<p>这就是增量更新：用内容的哈希判断有没有变，只为变化的部分付费。三个容易漏掉的细节：</p>
+<ul>
+<li>文档删了，数据库里也要删，否则它会继续引用已经作废的规定。</li>
+<li>哈希里包含模型名，换了模型就会全部重算。</li>
+<li>增和删放在同一个事务里，正在搜索的用户不会碰上空窗。</li>
+</ul>
+
+<h3>第三步：检索</h3>
+<pre data-lang="powershell">python site/code/s4_04_search.py "任务晚了 8 个小时"</pre>
+<pre data-lang="powershell">python site/code/s4_04_search.py "故障怎么赔偿"</pre>
+<pre data-lang="powershell">python site/code/s4_04_search.py "故障怎么赔偿" --internal --explain</pre>
+<details><summary>查看代码</summary><pre data-src="s4_04_search.py"></pre></details>
+<p>赔偿标准在内部的值班手册里。没有内部权限时，它<strong>根本不会出现在结果中</strong>。</p>
+<div class="warn"><p><strong>权限要在检索时控制。</strong>不要把所有资料都交给模型，再嘱咐它“内部内容不要说出去”。只要进了上下文，就有办法被套出来。</p></div>
+
+<h3>第四步：回答</h3>
+<pre data-lang="powershell">python site/code/s4_04_ask.py "接口超时了会重复执行吗？"</pre>
+<pre data-src="s4_04_ask.py"></pre>
+<p>恭喜，这就是一个完整的 RAG：检索几块资料，拼进提示词，让模型回答。</p>
+
+<h3>练习：用问题检验检索</h3>
+<p>自己写 10 个问题，每个问题标出答案所在的文档。写一个脚本统计：<strong>正确的文档出现在前 4 条结果里的比例</strong>。然后分别用 200、400、800 的切块大小重建，看哪个最好。</p>
+<details><summary>提示</summary><p>这个比例叫“召回率”，下一课会细讲。问题要用自己的话问，不要照抄文档的原句，否则分数会虚高。别忘了放一两个带错误码的问题，看看向量检索会不会找错。</p></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>为什么权限条件要写进 SQL，而不是写进提示词？</p>
+<ol><li>没有查出来的内容，模型无论如何也泄露不了</li><li>SQL 执行得更快</li><li>提示词写不下</li></ol>
+<p class="why">和 2-6 课是同一个道理：安全规则由确定性的代码来保证。</p></div>
+<div class="quiz" data-answer="3"><p>表里有 20 行数据，<code>EXPLAIN</code> 显示没有使用 HNSW 索引。应该怎么办？</p>
+<ol><li>重建索引</li><li>换一个数据库</li><li>不用管，数据少时全表扫描更快，这是优化器的正确选择</li></ol>
+<p class="why">脚本里临时关掉全表扫描，只是为了让你看到索引。真实项目不要这样设置。</p></div>
+<div class="quiz" data-answer="2"><p>文档更新了，却没有重新写入数据库，会出现什么现象？</p>
+<ol><li>程序报错</li><li>机器人自信地给出过时的答案</li><li>检索变慢</li></ol>
+<p class="why">最难发现的就是这种没有报错的错误。所以同步要自动化，并且监控最近一次成功的时间。</p></div>
+<div class="note"><p>到这里你已经完成了 30 课。你手上有一个自己写的 Agent 框架、三个阶段项目，和一个能用的 RAG。下一课用混合检索，解决错误码搜不准的问题。</p></div>
+</section>

@@ -1,0 +1,57 @@
+<p class="lead">今天写出你的第一个真正的 Agent。核心循环只有二十来行，但它已经能自己决定查什么、查几次、何时结束。</p>
+
+<section class="think">
+<h2>把一次调用变成循环</h2>
+<p>2-1 课里，我们写死了“两次请求”。但用户问“A1024 为什么没发货”时，模型得先看订单，再看库存，事先不知道要几步。所以改成循环：</p>
+<ol>
+<li>把消息列表和工具说明书发给模型。</li>
+<li>模型没有提出工具调用，说明有结论了，返回。</li>
+<li>否则执行所有调用，把结果追加进列表，回到第 1 步。</li>
+</ol>
+<p>就这么简单。市面上的 Agent 框架，核心都是这个循环，其余代码是在处理出错、超限、权限、记忆这些事，也就是接下来几课的内容。</p>
+
+<h3>谁在决定流程</h3>
+<p>对比一下传统写法：<code>if (订单待出库) { 查库存 }</code>，分支是你写的。在 Agent 里没有这个 <code>if</code>，模型看到“待出库”，自己想到该查库存。好处是没预料到的情况它也能应付；坏处是它可能走弯路。</p>
+
+<h3>一次多个调用</h3>
+<p>问“A1024 和 A1025 分别到哪一步了”，模型可能一次提出两个查询，因为它们互不依赖。代码必须遍历 <code>tool_calls</code>，不能只取第一个。</p>
+</section>
+
+<section class="act">
+<h2>写出并运行它</h2>
+<pre data-lang="powershell">python site/code/s2_03_agent.py</pre>
+<pre data-src="s2_03_agent.py"></pre>
+<p>运行时盯着中间打印的轨迹，它比最终答案更重要：</p>
+<ul>
+<li>第一问应该先查订单，再查库存。查库存用的 <code>KB-87</code> 是从上一步的结果里得来的。</li>
+<li>第三问的订单不存在，看它怎么根据错误信息回应用户。</li>
+</ul>
+
+<h3>动手改</h3>
+<ol>
+<li>加一个工具 <code>query_tracking(tracking)</code>，返回物流轨迹，然后问“A1025 到哪了”。你只加了一个函数，循环一行没改，它就学会了新本事。</li>
+<li>把系统提示词里的“不要猜测”删掉，再把 <code>query_stock</code> 从工具列表里拿掉，问第一个问题，看它会不会编造缺货的原因。</li>
+<li>让两个互不依赖的调用并行执行。提示：<code>ThreadPoolExecutor</code> 的 <code>map</code>，注意结果的顺序要和调用对应。</li>
+</ol>
+<details><summary>第 3 题参考</summary>
+<pre data-lang="python">
+with ThreadPoolExecutor() as pool:
+    results = list(pool.map(
+        lambda c: execute(by_name, c.function.name, c.function.arguments),
+        message.tool_calls))
+for call, result in zip(message.tool_calls, results):
+    messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+</pre>
+<p>只适合只读的工具。会改数据的操作，并行时可能互相影响，应该一个一个来。</p></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="3"><p>这个循环靠什么判断任务完成了？</p>
+<ol><li>步数用完</li><li>工具返回了特定的值</li><li>模型的回复里不再包含工具调用</li></ol>
+<p class="why">完成与否由模型判断。它可能过早下结论，也可能迟迟不停，所以后面需要上限和评测。</p></div>
+<div class="quiz" data-answer="2"><p>Agent 走了 6 步。第 6 步的请求里包含什么？</p>
+<ol><li>只有第 5 步的工具结果</li><li>系统提示词、用户问题，以及前 5 步的所有请求和结果</li><li>只有用户的原始问题</li></ol>
+<p class="why">每一步都会重发全部历史，所以步数越多，单步也越贵。这就是第 3 阶段要解决的问题。</p></div>
+<div class="note"><p>建议你现在关掉网页，凭记忆把 <code>run_agent</code> 默写一遍。这是 AI 应用岗位面试中最常见的手写题。</p></div>
+</section>

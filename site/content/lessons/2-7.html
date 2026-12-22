@@ -1,0 +1,68 @@
+<p class="lead">前面几课的代码散落在各个脚本里。今天把它们整理成一个一百多行的小框架，并学会一件很多人不会的事：不花钱地测试 Agent。</p>
+
+<section class="think">
+<h2>变的和不变的</h2>
+<p>回看前四课的循环，结构几乎一样，不同的只有这些：系统提示词、工具、上限、审批方式、怎么展示过程。把不变的写进框架，把会变的做成参数：</p>
+<table>
+<tr><th>参数</th><th>作用</th><th>Java 里的类比</th></tr>
+<tr><td><code>system</code>、<code>tools</code></td><td>这个 Agent 是谁，会什么</td><td>构造器注入的依赖</td></tr>
+<tr><td><code>limits</code></td><td>四根保险丝</td><td>配置类</td></tr>
+<tr><td><code>approve</code></td><td>危险操作问谁</td><td>策略接口</td></tr>
+<tr><td><code>on_event</code></td><td>每一步通知外界：打印、记日志、推给前端</td><td>监听器</td></tr>
+<tr><td><code>on_message</code></td><td>每多一条消息就通知一次，第 3 阶段用来保存进度</td><td>监听器</td></tr>
+<tr><td><code>prepare</code></td><td>发送前加工消息，第 3 阶段用来压缩历史</td><td>过滤器</td></tr>
+<tr><td><code>client</code></td><td>用哪个模型；测试时换成假的</td><td>面向接口编程，可以 Mock</td></tr>
+</table>
+<p>注意 <code>approve</code> 的默认值是<strong>全部拒绝</strong>。忘记配置时，最坏的结果是做不成事，而不是误删数据。安全相关的默认值都该这样定。</p>
+
+<h3>怎么测试一个输出不固定的东西</h3>
+<p>把 Agent 分成两半来看：</p>
+<ul>
+<li><strong>你写的代码</strong>：循环、上限、审批、错误处理。它们是确定的，可以用假模型做单元测试，每次提交都跑。</li>
+<li><strong>模型的表现</strong>：选对工具了吗、答得好吗。它不确定，要用一批考题统计通过率。</li>
+</ul>
+<p>两种测试都要有，但不能混在一起。今天做第一种，下一课做第二种。</p>
+</section>
+
+<section class="act">
+<h2>读懂它，再测试它</h2>
+<pre data-src="mini_agent.py"></pre>
+<p>用起来只要几行：</p>
+<pre data-lang="python">
+from mini_agent import Agent, print_event
+from s2_03_agent import query_order, query_stock
+
+agent = Agent("你是客服助手", [query_order, query_stock], on_event=print_event)
+result = agent.run("A1024 为什么没发货？")
+print(result.text, result.steps, result.input_tokens)
+
+# 接着上一轮继续聊
+result = agent.run("那什么时候能发？", history=result.messages)
+</pre>
+
+<h3>假模型</h3>
+<p>它按你写好的剧本回复，相当于 Mockito 的 <code>when(...).thenReturn(a, b, c)</code>：</p>
+<pre data-src="fake_llm.py"></pre>
+<h3>单元测试</h3>
+<pre data-lang="powershell">python site/code/s2_07_test_agent.py</pre>
+<pre data-src="s2_07_test_agent.py"></pre>
+<p>整套测试不到一秒，不需要 API Key，也不花一分钱。</p>
+
+<h3>练习</h3>
+<p>把 <code>mini_agent.py</code>、<code>toolkit.py</code>、<code>fake_llm.py</code>、<code>s2_07_test_agent.py</code> 复制到 <code>practice</code>，然后：</p>
+<ol>
+<li><strong>先写测试</strong>：token 预算用完时会停下来。</li>
+<li>故意改坏 <code>mini_agent.py</code>，比如把审批的判断删掉，确认有测试会失败。没有任何测试失败，说明测试没起作用。</li>
+<li>加一个功能：同一步里，多个只读工具并行执行。先写测试，保证结果的顺序和调用一致。</li>
+</ol>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>哪一项适合用 FakeLLM 测试？</p>
+<ol><li>用户拒绝退款后，退款函数确实没有执行</li><li>模型能不能理解“把钱还我”就是退款</li><li>回答的语气是否友好</li></ol>
+<p class="why">第一项是你代码的逻辑。后两项取决于真实的模型，用假模型测不出任何东西。</p></div>
+<div class="quiz" data-answer="3"><p>既然自己写一个只要一百多行，为什么还有人用框架？</p>
+<ol><li>框架里的模型更聪明</li><li>自己写的代码不能上线</li><li>持久化、中断恢复、可视化、各种集成，自己补齐这些要花很多时间</li></ol>
+<p class="why">第 5 阶段会学 LangGraph。那时你会认出它的每个概念，因为你都亲手实现过。</p></div>
+</section>

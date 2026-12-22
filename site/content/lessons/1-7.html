@@ -1,0 +1,71 @@
+<p class="lead">大模型接口比你平时调的内部接口更慢、更容易限流，而且每次都要花钱。这一课把它当成一个不太可靠的外部依赖来对待。</p>
+
+<section class="think">
+<h2>哪些错误值得重试</h2>
+<table>
+<tr><th>错误</th><th>含义</th><th>重试？</th></tr>
+<tr><td>400</td><td>参数有问题，或者内容太长</td><td>不，改请求</td></tr>
+<tr><td>401 / 403</td><td>Key 不对或没有权限</td><td>不，马上告警</td></tr>
+<tr><td>402</td><td>余额不足（部分厂商）</td><td>不，马上告警</td></tr>
+<tr><td>404</td><td>模型名写错或已下线</td><td>不</td></tr>
+<tr><td>429</td><td>请求太快；也可能是额度用完了</td><td>等一会儿再试；额度用完则不</td></tr>
+<tr><td>500 / 503 等</td><td>服务端出错或过载</td><td>是</td></tr>
+<tr><td>超时、连接断开</td><td>网络问题</td><td>是，但可能重复计费</td></tr>
+</table>
+
+<h3>指数退避加随机</h3>
+<p>服务器过载时，如果一千个客户端都在 1 秒后同时重试，它会再倒一次。所以等待时间要逐次翻倍，并且<strong>随机错开</strong>。如果响应头里有 <code>retry-after</code>，就听服务器的。</p>
+<p>好消息是，<strong>openai SDK 已经内置了这些</strong>：默认重试 2 次，包含退避，也会读取 <code>retry-after</code>。所以平时调两个参数就行，别在外面再套一层重试，否则 3 次乘 3 次就成了 9 次：</p>
+<pre data-lang="python">
+client = OpenAI(timeout=60, max_retries=3)
+</pre>
+<p>默认超时是 10 分钟。在 Web 接口里用户不会等那么久，应该按场景调小；会思考的模型又比较慢，也不能太小。</p>
+
+<h3>控制并发</h3>
+<p>厂商按“每分钟请求数”和“每分钟 token 数”两个指标限流。一次发出 1000 个请求只会换来一堆 429。用信号量限制同时进行的数量，和你在 Java 里用 <code>Semaphore</code> 或固定大小的线程池一样。</p>
+
+<h3>钱是怎么算的</h3>
+<p>费用 = 输入 token × 输入单价 + 输出 token × 输出单价。省钱的顺序：</p>
+<ol>
+<li><strong>能不调用就不调用</strong>：空内容直接返回，相同的问题用缓存。</li>
+<li><strong>少发</strong>：去掉没用的历史和资料。</li>
+<li><strong>少写</strong>：限制回答长度，输出通常比输入贵好几倍。</li>
+<li><strong>换小模型</strong>：简单任务用便宜的，前提是你有样本能证明效果没变差。</li>
+<li><strong>批量接口</strong>：不着急的任务，很多厂商的批量接口有折扣。</li>
+</ol>
+</section>
+
+<section class="act">
+<h2>先手写重试，再做一个批量任务</h2>
+<p>虽然 SDK 帮你做了，但自己写一遍才知道它在干什么，面试也常问。这个脚本用假接口，不花钱：</p>
+<pre data-lang="powershell">python site/code/s1_07_retry.py</pre>
+<pre data-src="s1_07_retry.py"></pre>
+
+<h3>给每次调用记账</h3>
+<p>在 <code>.env</code> 里填上 <code>LLM_PRICE_IN</code> 和 <code>LLM_PRICE_OUT</code>（官网单价，每一百万 token），账本就会顺便算出费用：</p>
+<pre data-src="ledger.py"></pre>
+<h3>并发处理</h3>
+<pre data-lang="powershell">python site/code/s1_07_batch.py</pre>
+<pre data-src="s1_07_batch.py"></pre>
+
+<h3>动手试</h3>
+<ol>
+<li>把信号量从 4 改成 1，再改成 8，比较总用时。</li>
+<li>把 <code>.env</code> 里的模型名故意写错，看看程序怎么表现：是一条条失败，还是整个崩溃？哪种更合理？</li>
+<li>给 <code>call_with_retry</code> 加一个“总时间不超过 N 秒”的限制。只限制次数，遇上慢接口仍可能等很久。</li>
+</ol>
+<details><summary>第 2、3 题提示</summary>
+<p>第 2 题：现在会打印 8 行 <code>NotFoundError</code>。模型名写错属于配置错误，后面的请求必然全部失败，更好的做法是先用一条数据试跑，失败就停。</p>
+<p>第 3 题：开头记下 <code>deadline = time.monotonic() + limit</code>，每次等待之前判断 <code>time.monotonic() + wait &gt; deadline</code>，超了就把异常抛出去。</p></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="3"><p>接口返回 400，提示上下文过长。应该怎么处理？</p>
+<ol><li>等 1 秒后重试</li><li>换一个 Key</li><li>缩短内容后再发</li></ol>
+<p class="why">同样的请求再发一百次还是 400。4xx 大多要改请求，408、409、429 是例外。</p></div>
+<div class="quiz" data-answer="2"><p>SDK 设置了 <code>max_retries=3</code>，你又在外面包了最多 4 次尝试的重试。接口持续报 503，最多会发出多少个请求？</p>
+<ol><li>7 个</li><li>16 个</li><li>4 个</li></ol>
+<p class="why">外层每次尝试，SDK 都会发 1 次加重试 3 次，共 4 次，4 × 4 = 16。重试只应该放在一层。</p></div>
+<div class="note"><p><code>usage.jsonl</code> 会一直追加。跑几天后，试着写几行 Python 统计：哪个 <code>label</code> 花的 token 最多？这就是最朴素的成本监控。</p></div>
+</section>

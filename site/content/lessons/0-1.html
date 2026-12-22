@@ -1,0 +1,94 @@
+<p class="lead">学完这一课，你能用一句话说清 Agent 是什么，也能判断一个需求该不该用 Agent 来做。</p>
+
+<section class="think">
+<h2>先看它怎么干活</h2>
+<p>用户问：“订单 A1024 为什么还没发货？”点“下一步”，看 Agent 是怎么处理的；再切到“聊天机器人”对比一下。</p>
+<div data-widget="agent-loop"></div>
+<p>聊天机器人只能凭训练时学到的常识，给一段正确但没用的话。Agent 会去查真实数据，而且<strong>每查到一点新信息，才决定下一步查什么</strong>。没有人提前写好“先查订单，再查库存”这个顺序。</p>
+
+<h3>一句话定义</h3>
+<p><strong>Agent 是一个循环：大模型决定下一步做什么，程序去执行，把结果交还给大模型，直到任务完成。</strong></p>
+<p>拆开来是四样东西，每一样你都能在 Java 里找到对应物：</p>
+<table>
+<tr><th>组成</th><th>作用</th><th>Java 里的类比</th></tr>
+<tr><td>大模型</td><td>读懂现状，决定下一步</td><td>一个远程接口 <code>String complete(List&lt;Message&gt;)</code>，无状态，每次返回可能不同</td></tr>
+<tr><td>工具</td><td>查数据、改数据、发消息</td><td>你写过的那些 Service 方法</td></tr>
+<tr><td>消息列表</td><td>记录到目前为止发生的一切</td><td>一个 <code>List&lt;Message&gt;</code>，每走一步就追加</td></tr>
+<tr><td>循环</td><td>把前三样串起来，并决定何时停</td><td>一个 <code>while</code></td></tr>
+</table>
+
+<h3>用 Java 写出它的骨架</h3>
+<p>下面是示意代码，但真实的 Agent 核心也就这么多。第 2 阶段你会用 Python 亲手写出能跑的版本。</p>
+<pre data-lang="java" data-title="Agent 的骨架（示意）">
+List&lt;Message&gt; messages = new ArrayList&lt;&gt;();
+messages.add(user("订单 A1024 为什么还没发货？"));
+
+for (int step = 0; step &lt; MAX_STEPS; step++) {
+    Reply reply = llm.complete(messages, tools);   // 思考：模型决定下一步
+    messages.add(reply);
+
+    if (reply.toolCalls().isEmpty()) {
+        return reply.text();                       // 不需要工具了，这就是最终答案
+    }
+    for (ToolCall call : reply.toolCalls()) {
+        String result = execute(call);             // 行动：你的代码去执行
+        messages.add(toolResult(call.id(), result)); // 观察：结果交还给模型
+    }
+}
+throw new IllegalStateException("超过最大步数还没完成");
+</pre>
+<div class="note"><p>注意一件事：<strong>模型自己什么都执行不了</strong>。它只会说“我想调用 query_order，参数是 A1024”，真正动手的是你的代码。所以权限、校验、日志这些后端功夫，在 Agent 里一样都不能少，这正是你的强项。</p></div>
+</section>
+
+<section class="think">
+<h2>不是什么都该用 Agent</h2>
+<p>让模型自己决定步骤，换来了灵活，代价是更慢、更贵、更难预测。能用简单办法解决，就别上 Agent。</p>
+<table>
+<tr><th>做法</th><th>谁决定步骤</th><th>适合</th><th>例子</th></tr>
+<tr><td>普通代码</td><td>程序员</td><td>规则明确</td><td>计算运费、校验金额</td></tr>
+<tr><td>调用一次模型</td><td>没有步骤</td><td>理解或生成一段文字</td><td>给工单分类、写摘要</td></tr>
+<tr><td>工作流</td><td>程序员，其中几步交给模型</td><td>步骤固定，但某几步要理解文字</td><td>发票识别 → 校验 → 入库</td></tr>
+<tr><td>Agent</td><td>模型</td><td>事先说不清要几步、走哪条路</td><td>排查故障、调研问题</td></tr>
+</table>
+<p>判断时问自己两个问题：<strong>我能提前画出流程图吗？</strong>能，就用工作流。<strong>做错了能发现、能挽回吗？</strong>不能，就别让模型自己做主，至少要加上人工确认。</p>
+</section>
+
+<section class="act">
+<h2>设计你的第一个 Agent</h2>
+<p>不用写代码。想一件你工作中反复做、每次步骤又不太一样的事，比如排查线上报错，在纸上或文档里写下：</p>
+<ol>
+<li><strong>目标</strong>：做到什么算完成？写成能检查的一句话。</li>
+<li><strong>工具</strong>：它需要哪 3～5 个工具？写出方法名和参数。</li>
+<li><strong>一次完整的过程</strong>：仿照上面的演示，写出“思考、行动、观察”至少两轮。</li>
+<li><strong>边界</strong>：哪些动作绝对不能让它自己做？</li>
+</ol>
+<details><summary>参考示例：线上报错排查</summary>
+<ul>
+<li><strong>目标</strong>：给出报错的直接原因，并附上对应的日志和代码位置。</li>
+<li><strong>工具</strong>：<code>search_logs(keyword, start, end)</code>、<code>get_trace(trace_id)</code>、<code>search_code(text)</code>、<code>recent_releases(service)</code>。</li>
+<li><strong>过程</strong>：搜索报错日志 → 发现是空指针，日志里有 trace_id → 按 trace_id 看完整链路 → 发现上游返回了空列表 → 搜索代码确认没有判空。</li>
+<li><strong>边界</strong>：只读。不能重启服务、不能改数据、不能回滚发布。</li>
+</ul></details>
+<p>把它存好。第 2 阶段的项目就是做一个日志排查助手，到时候你可以回来看看当初的设计。</p>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="2"><p>Agent 要查询数据库，SQL 是由谁真正执行的？</p>
+<ol><li>大模型，它能直接连接数据库</li><li>你写的程序，模型只是提出请求</li><li>大模型厂商的服务器</li></ol>
+<p class="why">模型只输出“想调用哪个工具、参数是什么”，执行的是你的代码，因此要不要执行、用什么权限执行，都由你控制。（部分厂商也提供在他们服务器上运行的内置工具，比如网页搜索，但访问你的数据库不属于这种。）</p></div>
+<div class="quiz" data-answer="3"><p>需求：每天凌晨读取供应商发来的发票，提取金额，与订单核对，不一致就发邮件。用什么最合适？</p>
+<ol><li>Agent，让模型自己安排步骤</li><li>纯规则代码，不用模型</li><li>工作流：步骤写死，只在“从发票里提取金额”这步调用模型</li></ol>
+<p class="why">流程图提前就能画出来，用固定流程更便宜、更稳定、更好排错。只有读取格式五花八门的发票这一步，才需要模型的理解能力。</p></div>
+<div class="quiz" data-answer="1"><p>为什么 Agent 循环里要有最大步数？</p>
+<ol><li>模型可能一直觉得没做完，反复调用工具，时间和费用都会失控</li><li>大模型接口规定最多只能调用固定次数</li><li>步数越多，答案一定越差</li></ol>
+<p class="why">什么时候停是模型判断的，而模型会判断错。最大步数就像给循环加了熔断。</p></div>
+
+<h3>这套课程怎么学</h3>
+<ul>
+<li>每节课都分三种段落：<strong>想明白</strong>讲道理，<strong>动手做</strong>写代码，<strong>看结果</strong>检查掌握了没有。</li>
+<li>代码一定要自己敲一遍再运行，然后改几个地方看看会怎样。只看不练，两周后就忘了。</li>
+<li>先手写，再用框架。第 2 阶段会从零写一个 Agent，第 5 阶段才学 LangGraph，这样框架替你做了什么，你心里有数。</li>
+<li>每个阶段末尾的项目都值得放到 GitHub 上，它们会成为你转岗时的作品。</li>
+</ul>
+</section>

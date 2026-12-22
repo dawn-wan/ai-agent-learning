@@ -1,0 +1,11 @@
+# 纯静态网站，没有构建步骤：Netlify 直接发布 site 目录
+[build]
+  publish = "site"
+
+# 课程内容经常更新，让浏览器每次都向服务器确认是否有新版本
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

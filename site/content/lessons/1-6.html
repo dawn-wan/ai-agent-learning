@@ -1,0 +1,84 @@
+<p class="lead">程序需要的是对象和字段，不是一段散文。这一课让模型稳定地交出能直接反序列化的数据，并且在它出错时兜得住。</p>
+
+<section class="think">
+<h2>三道防线</h2>
+<p>直接说“返回 JSON”，常见的翻车方式有：外面包一层 Markdown 代码块、前面加一句“好的，以下是结果”、字段名自己改了、数字写成了字符串、写到一半被截断。所以需要三道防线：</p>
+<ol>
+<li><strong>说清楚格式</strong>：把 JSON Schema 放进提示词，或者用厂商的结构化输出功能。</li>
+<li><strong>校验</strong>：用 Pydantic 检查类型和业务规则。</li>
+<li><strong>带着错误重试</strong>：告诉模型哪里不对，让它改。还不行就交给人。</li>
+</ol>
+
+<h3>Pydantic：Jackson 加上 Bean Validation</h3>
+<div class="compare">
+<pre data-lang="java">
+public class Ticket {
+    @NotNull
+    private Category category;
+    private String orderId;
+    @Size(max = 40)
+    private String summary;
+}
+
+mapper.readValue(json, Ticket.class);
+validator.validate(ticket);
+</pre>
+<pre data-lang="python">
+class Ticket(BaseModel):
+    category: Literal["支付", "物流"]
+    order_id: str | None
+    summary: str = Field(max_length=40)
+
+
+
+
+
+Ticket.model_validate_json(text)
+</pre></div>
+<p>它还能用 <code>Ticket.model_json_schema()</code> 自动生成 JSON Schema。一个类同时用来<strong>告诉模型格式</strong>和<strong>检查结果</strong>，两边不会对不上。</p>
+
+<h3>各家的“结构化输出”差别很大</h3>
+<table>
+<tr><th>厂商</th><th>只保证是 JSON（<code>json_object</code>）</th><th>按 Schema 输出（<code>json_schema</code>）</th></tr>
+<tr><td>DeepSeek</td><td>支持，提示词里要出现“json”并给出示例；偶尔会返回空白</td><td>官方文档没有提到</td></tr>
+<tr><td>阿里云百炼</td><td>多数模型支持，提示词里要出现“JSON”</td><td>部分较新的模型支持，有的只能在非思考模式下用</td></tr>
+<tr><td>OpenAI</td><td>支持</td><td>支持</td></tr>
+<tr><td>Claude 兼容接口</td><td>不支持，返回 400</td><td>支持，需要 <code>strict: true</code></td></tr>
+<tr><td>Ollama</td><td>支持</td><td>本地模型支持</td></tr>
+</table>
+<p>核对于 2026 年 12 月。因为差别太大，课程的通用做法是<strong>提示词 + 校验 + 重试</strong>，任何一家都能用。你固定用某一家时，再打开它的原生功能，能减少重试。</p>
+</section>
+
+<section class="act">
+<h2>写一个通用的提取函数</h2>
+<p>下面的 <code>jsonout.py</code> 后面会反复用到：</p>
+<pre data-src="jsonout.py"></pre>
+<p>用它从用户留言里提取工单：</p>
+<pre data-lang="powershell">python site/code/s1_06_extract.py</pre>
+<pre data-src="s1_06_extract.py"></pre>
+<div class="warn"><p><strong>一定要给“没有”留位置。</strong><code>order_id</code> 如果是必填的字符串，原文没有订单号时，模型只能编一个出来。允许填 null，并写明“不要编造”，能避免一大半幻觉。</p></div>
+<p>想试试厂商的原生功能，运行下面这个，不支持时会提示你：</p>
+<pre data-lang="powershell">python site/code/s1_06_native.py</pre>
+<details><summary>查看代码</summary><pre data-src="s1_06_native.py"></pre></details>
+
+<h3>练习：报销单</h3>
+<p>写一个程序，从“高铁 553 元，酒店两晚共 760，打车 48.5，一共 1361.5”里提取明细和合计。要求：</p>
+<ol>
+<li>每一项有名称和金额，金额必须大于 0。</li>
+<li><strong>用代码检查</strong>明细之和是否等于合计，不相等就算校验失败。提示：搜索 Pydantic 的 <code>model_validator</code>。</li>
+<li>用“午饭 30，咖啡 20，合计 80”测试：原文自己就错了，程序应该报告需要人工处理，而不是悄悄改掉数字。</li>
+</ol>
+<p>需要的文件：<code>Copy-Item site/code/llm.py, site/code/jsonout.py practice/</code></p>
+</section>
+
+<section class="observe">
+<h2>检查一下结果</h2>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s1_06_answer.py"></pre></details>
+<p>注意答案的提示词里有一句“不要为了凑数而修改”。重试时我们会告诉模型“明细和合计对不上”，如果没有这句话，它很可能改个数字来过关。<strong>校验只能保证数据自洽，不能保证数据真实</strong>，重要的金额还是要和原文比对或由人抽查。</p>
+<div class="quiz" data-answer="2"><p>用了 <code>strict: true</code> 的 <code>json_schema</code>，还需要自己校验吗？</p>
+<ol><li>不需要，格式已经有保证了</li><li>需要，输出可能被截断或被拒绝，而且格式对不代表内容对</li><li>只有用便宜的模型时才需要</li></ol>
+<p class="why">Schema 能保证 amount 是数字，保证不了它是正确的数字。</p></div>
+<div class="quiz" data-answer="1"><p>校验失败时，哪种重试方式最有效？</p>
+<ol><li>把错误的输出和具体错误信息一起发给模型</li><li>把原来的请求原样再发一次</li><li>不断重试直到成功为止</li></ol>
+<p class="why">模型看到“amount 应为数字”就知道改哪里。同时一定要限制次数，否则可能永远停不下来。</p></div>
+</section>

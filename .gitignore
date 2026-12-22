@@ -1,0 +1,22 @@
+# 密钥，绝对不能提交
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 编辑器和系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Netlify 本地文件
+.netlify/
+
+# 示例代码运行时产生的文件
+usage.jsonl
+audit.jsonl
+*_out.json
+*.db

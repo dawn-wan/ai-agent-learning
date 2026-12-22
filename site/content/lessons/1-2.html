@@ -1,0 +1,96 @@
+<p class="lead">这一课用代码发出第一次请求，并看懂发出去的、收回来的每一个字段。看完你会发现，它就是一个普通的 HTTP 接口。</p>
+
+<section class="think">
+<h2>一次调用就是一个 POST 请求</h2>
+<p>先忘掉 SDK，看看网络上实际传输的内容。发出去的是：</p>
+<pre data-lang="json" data-title="请求：POST {接口地址}/chat/completions">
+{
+  "model": "deepseek-flash",
+  "messages": [
+    {"role": "system", "content": "你是一位有耐心的老师，回答不超过 80 个字。"},
+    {"role": "user", "content": "用一个生活里的例子解释什么是接口。"}
+  ]
+}
+</pre>
+<p>收回来的是（省略了次要字段，数字为示例）：</p>
+<pre data-lang="json" data-title="响应">
+{
+  "choices": [
+    {
+      "message": {"role": "assistant", "content": "接口就像插座……"},
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {"prompt_tokens": 35, "completion_tokens": 52, "total_tokens": 87}
+}
+</pre>
+
+<h3>三种角色</h3>
+<table>
+<tr><th>role</th><th>谁说的</th><th>用来做什么</th></tr>
+<tr><td><code>system</code></td><td>开发者</td><td>设定身份、规则、输出要求。用户通常看不到</td></tr>
+<tr><td><code>user</code></td><td>用户</td><td>提出问题或任务</td></tr>
+<tr><td><code>assistant</code></td><td>模型</td><td>模型之前的回答，多轮对话时要传回去</td></tr>
+</table>
+<p>第 2 阶段还会遇到第四种 <code>tool</code>，用来放工具的执行结果。</p>
+
+<h3>两个必看的返回字段</h3>
+<ul>
+<li><code>finish_reason</code>：为什么停下来。<code>stop</code> 是正常说完；<code>length</code> 是达到长度上限被截断，<strong>内容不完整，不能直接用</strong>；<code>tool_calls</code> 是想调用工具。</li>
+<li><code>usage</code>：用了多少 token，也就是花了多少钱。养成每次都记录的习惯。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>发出第一次请求</h2>
+<h3>准备好客户端</h3>
+<p>整套课程都用这个 <code>llm.py</code> 读取配置、创建客户端：</p>
+<pre data-src="llm.py"></pre>
+<p>注意它没有写死任何一家厂商。以后想比较两个模型的效果，改 <code>.env</code> 就行，这和你用 JDBC 时换数据源是一个思路。</p>
+
+<h3>运行</h3>
+<pre data-lang="powershell">python site/code/s1_02_first_call.py</pre>
+<pre data-src="s1_02_first_call.py"></pre>
+<p>SDK 做的事，就是帮你拼好上面那段 JSON、发出去、再把响应变成对象。它还顺带处理了认证、超时，以及部分错误的自动重试。</p>
+
+<details><summary>用 Java 发同样的请求（JDK 11 以上）</summary>
+<p>没有任何神秘之处。以后要在 Java 老系统里接入大模型，最朴素的办法就是这样。</p>
+<pre data-src="FirstCall.java"></pre>
+<p>先设置好 <code>LLM_BASE_URL</code>、<code>LLM_API_KEY</code>、<code>LLM_MODEL</code> 三个环境变量，再运行 <code>java site/code/FirstCall.java</code>。第 9 阶段会用 Spring AI 写得更优雅。</p></details>
+
+<h3>感受 system 提示词的力量</h3>
+<p>同一个问题，只换 system，回答会像换了一个人：</p>
+<pre data-lang="powershell">python site/code/s1_02_system_prompt.py</pre>
+<pre data-src="s1_02_system_prompt.py"></pre>
+
+<h3>练习</h3>
+<p>先把 <code>llm.py</code> 复制到 <code>practice</code>，这样你自己的脚本也能导入它：</p>
+<pre data-lang="powershell">Copy-Item site/code/llm.py practice/</pre>
+<p>然后新建 <code>practice/explain.py</code>，写一个“报错翻译器”：</p>
+<ol>
+<li>从命令行接收一段 Java 异常信息（提示：<code>sys.argv[1]</code>）。</li>
+<li>让模型用两句话说明原因，再给一条修改建议。</li>
+<li>打印回答，以及这次用了多少输入、输出 token。</li>
+<li>如果 <code>finish_reason</code> 不是 <code>stop</code>，打印一行警告。</li>
+</ol>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s1_02_answer.py"></pre></details>
+</section>
+
+<section class="observe">
+<h2>看结果，算算钱</h2>
+<p>对照你自己的输出，回答这几个问题：</p>
+<ul>
+<li>输出 token 是不是比你看到的字数多很多？如果是，说明模型在回答前先做了思考，那部分也计费。</li>
+<li>把 system 里的“80 个字”改成“20 个字”，费用变化大吗？</li>
+<li>去官网查到你所用模型的单价，填进代码。如果每天有 1 万个用户各问 5 次，一个月要花多少？</li>
+</ul>
+<div class="quiz" data-answer="2"><p>返回的 <code>finish_reason</code> 是 <code>length</code>，你的程序应该怎么办？</p>
+<ol><li>当作正常结果使用</li><li>视为不完整的结果，调大长度上限或缩小任务后重试</li><li>说明 Key 失效了，提醒用户充值</li></ol>
+<p class="why">回答被截断了。如果你要的是 JSON，这时拿到的多半是半截，解析时会报错。</p></div>
+<div class="quiz" data-answer="3"><p>“只回答与本公司产品有关的问题”，这条规则应该放在哪里？</p>
+<ol><li>放在用户的问题后面</li><li>放在 assistant 消息里</li><li>放在 system 消息里</li></ol>
+<p class="why">system 是开发者制定规则的地方。但要记住，它只是强烈的建议，<strong>不是安全边界</strong>：用户可能用各种话术绕过去。真正的权限控制必须写在代码里，第 8 阶段会亲手试一次攻击。</p></div>
+<div class="quiz" data-answer="1"><p>想把课程代码从 DeepSeek 换成通义千问，需要改什么？</p>
+<ol><li><code>.env</code> 里的接口地址、Key 和模型名</li><li>所有调用 <code>client</code> 的代码</li><li>重新安装另一个 SDK</li></ol>
+<p class="why">基础的对话功能在各家的兼容接口上写法相同。但“兼容”不是“完全一样”：温度、强制返回 JSON、思考模式这些功能差别不小，用到时课程会单独说明。</p></div>
+</section>

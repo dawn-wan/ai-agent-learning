@@ -1,0 +1,53 @@
+<p class="lead">真实环境里，工具一定会出错。好的 Agent 不是不出错，而是出错之后能自己绕过去，绕不过去时能干脆地停下来。</p>
+
+<section class="think">
+<h2>错误信息是写给模型看的</h2>
+<p>在 Java 后端，我们习惯抛异常，由全局处理器返回“系统繁忙”。在 Agent 里，这样做等于蒙住它的眼睛。<strong>模型看到具体的错误，往往下一步就改对了。</strong></p>
+<table>
+<tr><th>返回给模型的内容</th><th>它接下来会怎样</th></tr>
+<tr><td>“操作失败”</td><td>原样重试，或者放弃</td></tr>
+<tr><td>一大段堆栈</td><td>浪费 token，抓不住重点</td></tr>
+<tr><td>“不支持 美元。支持的货币：USD、EUR”</td><td>马上改用 USD</td></tr>
+</table>
+<p>一条好的错误信息包含两部分：<strong>哪里不对，以及可以怎么办。</strong></p>
+
+<h3>错误分两类</h3>
+<ul>
+<li><strong>模型能补救的</strong>：参数不对、没有找到、超时。变成文字交还给它。</li>
+<li><strong>模型补救不了的</strong>：密钥失效、余额不足、数据库连不上。继续循环只会白花钱，应该直接终止并告警。</li>
+</ul>
+<p>还有一种最危险：<strong>不知道有没有成功</strong>。比如退款接口超时，钱可能已经退了。这时不能告诉模型“失败了”，否则它会再退一次。要如实说“结果未知，请先查询状态”，并且让接口支持幂等。这和你平时处理支付超时完全一样。</p>
+</section>
+
+<section class="act">
+<h2>看看各种错误变成了什么</h2>
+<p>处理逻辑都在上一课的 <code>toolkit.py</code> 的 <code>execute</code> 里。这个脚本把每种错误都触发一遍，不需要 API Key：</p>
+<pre data-lang="powershell">python site/code/s2_04_errors.py</pre>
+<pre data-src="s2_04_errors.py"></pre>
+<p>回头对照 <code>execute</code> 的代码，看看：</p>
+<ul>
+<li><code>ToolError</code> 是工具作者主动抛的，信息直接给模型。</li>
+<li><code>FatalError</code> 单独放行，一路抛到最外层。</li>
+<li>最后的 <code>except Exception</code> 兜住工具自己的 bug，不让整个 Agent 崩溃。真实项目里，这里还要记日志，让你知道有 bug 要修。</li>
+<li>超时只是不再等待，<strong>那个线程其实还在跑</strong>，Python 没办法强行杀掉它。所以工具内部访问网络或数据库时，也要设置自己的超时。</li>
+</ul>
+
+<h3>练习：结果未知</h3>
+<p>写一个 <code>transfer(order_id, amount)</code> 工具，随机出现三种情况：成功、明确失败、超时但其实已成功。再配一个 <code>query_transfer(order_id)</code>。把它们交给 2-3 课的 Agent，让它“给订单 A1 退 100 元”，跑 10 次，检查<strong>有没有重复退款</strong>。</p>
+<details><summary>参考思路</summary>
+<ul>
+<li>超时的时候抛 <code>ToolError("请求超时，结果未知。请先用 query_transfer 确认，不要直接重试")</code>。</li>
+<li>但不能只靠提示。工具内部以订单号做幂等：已经退过，就直接返回之前的结果。</li>
+<li>提示词降低出错的概率，代码保证不会出事，两层都要有。</li>
+</ul></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="2"><p>数据库密码被改了，查询工具每次都报“认证失败”。应该怎么处理？</p>
+<ol><li>把错误交给模型，让它想办法</li><li>抛出致命错误，终止运行并告警</li><li>返回空列表，让流程继续</li></ol>
+<p class="why">模型改不了密码。返回空列表最糟糕，它会告诉用户“没有任何订单”。</p></div>
+<div class="quiz" data-answer="1"><p>哪条错误信息对模型最有帮助？</p>
+<ol><li>“start 不能晚于 end。你传的 start=2026-05-02，end=2026-05-01”</li><li>“IllegalArgumentException”</li><li>“参数错误，请检查”</li></ol>
+<p class="why">说明规则，附上它传来的值，一看就知道写反了。</p></div>
+</section>

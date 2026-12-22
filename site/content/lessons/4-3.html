@@ -1,0 +1,53 @@
+<p class="lead">文档要切成小块才能检索。切得好不好，对效果的影响往往比换模型还大，而且这一步全是普通代码，正好是你的强项。</p>
+
+<section class="think">
+<h2>每一块都要能独立看懂</h2>
+<p>为什么要切？一整篇文档谈了十件事，合成一个向量，就成了模糊的“平均意思”，问哪件都不够像。切成小块，每块只讲一件事，才能对得准。</p>
+<ul>
+<li><strong>切得太大</strong>：意思混杂，找不准，还浪费 token。</li>
+<li><strong>切得太小</strong>：丢失上下文，“上限是 10”，什么的上限？</li>
+</ul>
+<p>检验标准只有一条：<strong>把这一块单独拿给同事看，他能不能明白在说什么？</strong></p>
+
+<h3>四条实用的规则</h3>
+<table>
+<tr><th>规则</th><th>原因</th></tr>
+<tr><td>先按标题切，再按段落拼到合适的大小</td><td>作者已经替你分好了主题</td></tr>
+<tr><td>每一块带上标题路径</td><td>“上限是 10”变成“失败重试 &gt; 自定义重试：上限是 10”</td></tr>
+<tr><td>代码块不切；表格按行切，每块重复表头</td><td>半截代码没法用；没有表头，就不知道每一列是什么</td></tr>
+<tr><td>相邻两块可以重叠一点</td><td>避免一句关键的话正好落在边界上</td></tr>
+</table>
+<p>大小没有标准答案。几百字是常见的起点，之后用真实问题去测，看哪种切法找得更准。</p>
+</section>
+
+<section class="act">
+<h2>对比两种切法</h2>
+<p>不需要 API Key：</p>
+<pre data-lang="powershell">python site/code/s4_03_chunk.py</pre>
+<p>看看粗暴切法的结果：错误码表格从中间断开，第二块没有表头。如果用户问“触发太频繁怎么办”，哪怕找到了这一块，答案也只剩“最多手动触发 6”。</p>
+
+<h3>实现</h3>
+<pre data-src="chunking.py"></pre>
+<p>另外请注意 <code>visibility</code>：每一块都记着自己是公开的还是内部的，没有标明的一律当作内部资料。下一课会用它控制谁能搜到。</p>
+
+<h3>练习：先写规则，再写代码</h3>
+<p>切分是纯粹的字符串处理，很适合测试驱动。先读懂这些测试：</p>
+<pre data-lang="powershell">python site/code/s4_03_test_chunk.py</pre>
+<pre data-src="s4_03_test_chunk.py"></pre>
+<p>然后把两个文件复制到 <code>practice</code>，<strong>清空 <code>split_large</code> 函数，自己重写</strong>，直到测试全部通过。做完再选一题：</p>
+<ol>
+<li>用你自己写的一篇 Markdown 笔记来切，找出一块“单独看不懂”的，想办法改进，并把它写成一条新测试。</li>
+<li>给 <code>Chunk</code> 加上起始行号，以后回答时可以直接定位到原文。</li>
+</ol>
+<details><summary>PDF 和 Word 怎么办</summary><p>先转成 Markdown，再用同样的办法切。难点在转换：分栏、页眉页脚、跨页的表格都容易出错。转换之后一定要抽查几页，垃圾进去，出来的也是垃圾。</p></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="2"><p>某一块的内容只有一句“该参数上限为 3600”。最有效的改进是？</p>
+<ol><li>换更贵的向量模型</li><li>在前面加上标题路径，说明是哪个功能的哪个参数</li><li>把这一块删掉</li></ol>
+<p class="why">这一块本身缺少信息，模型再好也补不出来。</p></div>
+<div class="quiz" data-answer="3"><p>把块切到 5000 字一块，会有什么问题？</p>
+<ol><li>数据库存不下</li><li>没有问题，信息越全越好</li><li>一块里有很多主题，向量变得模糊，还会带来大量无关内容</li></ol>
+<p class="why">回想 3-1 课：不相关的内容既费钱，又分散注意力。</p></div>
+</section>

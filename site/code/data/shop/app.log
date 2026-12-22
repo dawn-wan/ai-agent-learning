@@ -1,0 +1,426 @@
+2025-12-30 09:00:06 INFO  [t323] 库存同步完成 共 1065 个商品
+2025-12-30 09:00:42 INFO  [t303] 支付回调 orderId=A2034 状态=成功
+2025-12-30 09:01:09 WARN  [t325] 慢查询 2330 ms select * from order_item
+2025-12-30 09:01:10 INFO  [t877] 库存同步完成 共 2206 个商品
+2025-12-30 09:01:32 INFO  [t384] 健康检查通过
+2025-12-30 09:01:39 INFO  [t194] 支付回调 orderId=A1440 状态=成功
+2025-12-30 09:02:02 INFO  [t718] 库存同步完成 共 1198 个商品
+2025-12-30 09:02:32 INFO  [t649] GET /users?page=1 200
+2025-12-30 09:02:38 INFO  [t665] 订单创建成功 orderId=A2992
+2025-12-30 09:03:15 INFO  [t296] GET /users?page=6 200
+2025-12-30 09:03:30 WARN  [t891] 慢查询 1142 ms select * from order_item
+2025-12-30 09:03:37 INFO  [t489] GET /users?page=4 200
+2025-12-30 09:03:48 INFO  [t479] GET /users?page=6 200
+2025-12-30 09:03:53 INFO  [t723] GET /users?page=5 200
+2025-12-30 09:04:09 WARN  [t267] 慢查询 1350 ms select * from order_item
+2025-12-30 09:04:45 INFO  [t324] 库存同步完成 共 1777 个商品
+2025-12-30 09:05:00 WARN  [t941] 慢查询 1664 ms select * from order_item
+2025-12-30 09:05:26 INFO  [t374] 订单创建成功 orderId=A2648
+2025-12-30 09:05:40 INFO  [t771] 订单创建成功 orderId=A1432
+2025-12-30 09:05:50 INFO  [t371] 库存同步完成 共 1810 个商品
+2025-12-30 09:06:25 INFO  [t369] 支付回调 orderId=A1505 状态=成功
+2025-12-30 09:07:03 WARN  [t508] 慢查询 2197 ms select * from order_item
+2025-12-30 09:07:36 INFO  [t605] GET /users?page=3 200
+2025-12-30 09:07:44 INFO  [t256] 订单创建成功 orderId=A2547
+2025-12-30 09:08:23 WARN  [t165] 慢查询 1327 ms select * from order_item
+2025-12-30 09:08:57 INFO  [t357] 库存同步完成 共 1781 个商品
+2025-12-30 09:09:05 DEBUG [t798] 缓存命中 key=user:2762
+2025-12-30 09:09:27 DEBUG [t214] 缓存命中 key=user:2537
+2025-12-30 09:09:57 INFO  [t103] GET /users?page=3 200
+2025-12-30 09:10:30 WARN  [t880] 慢查询 2793 ms select * from order_item
+2025-12-30 09:10:50 INFO  [t961] 支付回调 orderId=A2039 状态=成功
+2025-12-30 09:11:00 WARN  [t482] 慢查询 2039 ms select * from order_item
+2025-12-30 09:11:34 INFO  [t100] 健康检查通过
+2025-12-30 09:11:36 DEBUG [t214] 缓存命中 key=user:1663
+2025-12-30 09:11:52 INFO  [t159] GET /users?page=5 200
+2025-12-30 09:11:58 INFO  [t849] 支付回调 orderId=A2798 状态=成功
+2025-12-30 09:12:33 INFO  [t884] 库存同步完成 共 2671 个商品
+2025-12-30 09:13:09 INFO  [t269] 支付回调 orderId=A1262 状态=成功
+2025-12-30 09:13:23 INFO  [t652] GET /users?page=7 200
+2025-12-30 09:13:43 INFO  [t508] 健康检查通过
+2025-12-30 09:14:12 WARN  [t629] 慢查询 2330 ms select * from order_item
+2025-12-30 09:14:27 INFO  [t165] 库存同步完成 共 1247 个商品
+2025-12-30 09:14:42 INFO  [t702] GET /users?page=9 200
+2025-12-30 09:14:57 ERROR [t107] 报表任务失败 storeId=S051 SQLTransientConnectionException: HikariPool-1 - Connection is not available, active=50 idle=0
+    at shop.ReportJob.load(ReportJob.java:32)
+2025-12-30 09:15:12 WARN  [t169] 慢查询 2292 ms select * from order_item
+2025-12-30 09:15:17 INFO  [t626] 订单创建成功 orderId=A2760
+2025-12-30 09:15:31 INFO  [t652] 支付回调 orderId=A1570 状态=成功
+2025-12-30 09:15:47 INFO  [t903] 支付回调 orderId=A2481 状态=成功
+2025-12-30 09:16:00 INFO  [t196] 库存同步完成 共 2653 个商品
+2025-12-30 09:16:23 INFO  [t533] 订单创建成功 orderId=A2349
+2025-12-30 09:16:30 INFO  [t162] 库存同步完成 共 1956 个商品
+2025-12-30 09:16:37 INFO  [t354] 库存同步完成 共 2491 个商品
+2025-12-30 09:17:06 INFO  [t243] 支付回调 orderId=A1389 状态=成功
+2025-12-30 09:17:36 INFO  [t355] 库存同步完成 共 1375 个商品
+2025-12-30 09:18:05 INFO  [t927] 健康检查通过
+2025-12-30 09:18:12 INFO  [t151] 健康检查通过
+2025-12-30 09:18:18 WARN  [t871] 慢查询 2107 ms select * from order_item
+2025-12-30 09:18:45 INFO  [t597] 健康检查通过
+2025-12-30 09:18:49 INFO  [t268] 库存同步完成 共 1437 个商品
+2025-12-30 09:19:06 INFO  [t902] 库存同步完成 共 1004 个商品
+2025-12-30 09:19:34 INFO  [t813] 健康检查通过
+2025-12-30 09:20:06 WARN  [t258] 慢查询 2604 ms select * from order_item
+2025-12-30 09:20:10 INFO  [t693] 支付回调 orderId=A1607 状态=成功
+2025-12-30 09:20:31 WARN  [t158] 慢查询 2110 ms select * from order_item
+2025-12-30 09:21:04 INFO  [t973] 订单创建成功 orderId=A2196
+2025-12-30 09:21:37 DEBUG [t182] 缓存命中 key=user:1322
+2025-12-30 09:22:16 INFO  [t169] 健康检查通过
+2025-12-30 09:22:42 WARN  [t222] 慢查询 2765 ms select * from order_item
+2025-12-30 09:23:22 DEBUG [t183] 缓存命中 key=user:1504
+2025-12-30 09:23:43 INFO  [t367] 库存同步完成 共 2346 个商品
+2025-12-30 09:23:59 INFO  [t371] 支付回调 orderId=A2371 状态=成功
+2025-12-30 09:24:25 ERROR [t234] 预支付失败 orderId=A2031 java.net.SocketTimeoutException: Read timed out after 500 ms
+    at shop.PaymentClient.prepay(PaymentClient.java:16)
+2025-12-30 09:24:30 INFO  [t109] GET /users?page=6 200
+2025-12-30 09:24:35 INFO  [t650] 库存同步完成 共 2272 个商品
+2025-12-30 09:24:44 INFO  [t457] 支付回调 orderId=A2036 状态=成功
+2025-12-30 09:25:08 INFO  [t391] 订单创建成功 orderId=A2800
+2025-12-30 09:25:28 INFO  [t726] 支付回调 orderId=A1897 状态=成功
+2025-12-30 09:25:29 INFO  [t783] 健康检查通过
+2025-12-30 09:25:36 INFO  [t999] 健康检查通过
+2025-12-30 09:25:43 INFO  [t860] 支付回调 orderId=A1541 状态=成功
+2025-12-30 09:26:02 DEBUG [t719] 缓存命中 key=user:1318
+2025-12-30 09:26:16 INFO  [t803] 支付回调 orderId=A2469 状态=成功
+2025-12-30 09:26:49 WARN  [t600] 慢查询 2746 ms select * from order_item
+2025-12-30 09:26:55 INFO  [t749] GET /users?page=1 200
+2025-12-30 09:26:58 INFO  [t103] 库存同步完成 共 2698 个商品
+2025-12-30 09:27:15 INFO  [t265] GET /users?page=3 200
+2025-12-30 09:27:43 WARN  [t674] 慢查询 1904 ms select * from order_item
+2025-12-30 09:27:53 INFO  [t658] 订单创建成功 orderId=A1229
+2025-12-30 09:28:31 INFO  [t665] 订单创建成功 orderId=A2709
+2025-12-30 09:28:34 INFO  [t415] 支付回调 orderId=A1880 状态=成功
+2025-12-30 09:28:57 INFO  [t315] GET /users?page=1 200
+2025-12-30 09:29:20 WARN  [t898] 慢查询 1511 ms select * from order_item
+2025-12-30 09:30:00 DEBUG [t867] 缓存命中 key=user:2810
+2025-12-30 09:30:11 INFO  [t919] 支付回调 orderId=A2895 状态=成功
+2025-12-30 09:30:13 INFO  [t283] 健康检查通过
+2025-12-30 09:30:40 WARN  [t921] 慢查询 2893 ms select * from order_item
+2025-12-30 09:30:58 WARN  [t263] 慢查询 2769 ms select * from order_item
+2025-12-30 09:31:23 INFO  [t993] 健康检查通过
+2025-12-30 09:31:38 INFO  [t304] 订单创建成功 orderId=A2758
+2025-12-30 09:32:01 INFO  [t412] 健康检查通过
+2025-12-30 09:32:16 INFO  [t124] 健康检查通过
+2025-12-30 09:32:38 WARN  [t385] 慢查询 1395 ms select * from order_item
+2025-12-30 09:33:01 INFO  [t756] 健康检查通过
+2025-12-30 09:33:23 DEBUG [t128] 缓存命中 key=user:1818
+2025-12-30 09:33:35 INFO  [t694] 订单创建成功 orderId=A2796
+2025-12-30 09:34:14 INFO  [t544] GET /users?page=2 200
+2025-12-30 09:34:42 INFO  [t720] GET /users?page=6 200
+2025-12-30 09:35:19 DEBUG [t294] 缓存命中 key=user:1236
+2025-12-30 09:35:20 INFO  [t632] GET /users?page=7 200
+2025-12-30 09:35:44 INFO  [t541] 健康检查通过
+2025-12-30 09:36:24 INFO  [t421] 订单创建成功 orderId=A2943
+2025-12-30 09:36:44 WARN  [t619] 慢查询 2736 ms select * from order_item
+2025-12-30 09:37:05 INFO  [t512] GET /users?page=7 200
+2025-12-30 09:37:14 WARN  [t296] 慢查询 1605 ms select * from order_item
+2025-12-30 09:37:26 INFO  [t730] 库存同步完成 共 2361 个商品
+2025-12-30 09:38:02 DEBUG [t953] 缓存命中 key=user:1616
+2025-12-30 09:38:16 INFO  [t540] 订单创建成功 orderId=A1622
+2025-12-30 09:38:54 ERROR [t721] 创建订单失败 requestId=r-7781 第2次请求 DuplicateKeyException: Duplicate entry 'r-7781' for key 'uk_request_id'
+    at shop.OrderService.create(OrderService.java:15)
+2025-12-30 09:39:23 INFO  [t791] GET /users?page=8 200
+2025-12-30 09:39:34 INFO  [t774] 支付回调 orderId=A2046 状态=成功
+2025-12-30 09:40:14 INFO  [t443] 订单创建成功 orderId=A1581
+2025-12-30 09:40:34 INFO  [t330] 订单创建成功 orderId=A2676
+2025-12-30 09:40:36 INFO  [t147] 健康检查通过
+2025-12-30 09:41:06 INFO  [t524] 支付回调 orderId=A1973 状态=成功
+2025-12-30 09:41:31 WARN  [t606] 慢查询 2178 ms select * from order_item
+2025-12-30 09:41:32 INFO  [t868] 库存同步完成 共 1499 个商品
+2025-12-30 09:42:00 INFO  [t324] 健康检查通过
+2025-12-30 09:42:30 INFO  [t151] 支付回调 orderId=A2646 状态=成功
+2025-12-30 09:43:00 DEBUG [t236] 缓存命中 key=user:1510
+2025-12-30 09:43:36 INFO  [t709] 健康检查通过
+2025-12-30 09:44:16 INFO  [t934] GET /users?page=8 200
+2025-12-30 09:44:44 WARN  [t950] 慢查询 2826 ms select * from order_item
+2025-12-30 09:45:15 DEBUG [t560] 缓存命中 key=user:1913
+2025-12-30 09:45:33 INFO  [t884] GET /users?page=4 200
+2025-12-30 09:45:49 INFO  [t381] 健康检查通过
+2025-12-30 09:46:05 INFO  [t378] 库存同步完成 共 1158 个商品
+2025-12-30 09:46:11 INFO  [t241] GET /users?page=9 200
+2025-12-30 09:46:21 INFO  [t823] 支付回调 orderId=A1473 状态=成功
+2025-12-30 09:46:48 INFO  [t438] 支付回调 orderId=A1131 状态=成功
+2025-12-30 09:46:52 DEBUG [t311] 缓存命中 key=user:1954
+2025-12-30 09:47:30 INFO  [t812] 健康检查通过
+2025-12-30 09:48:01 INFO  [t106] 订单创建成功 orderId=A2754
+2025-12-30 09:48:28 INFO  [t651] GET /users?page=7 200
+2025-12-30 09:49:07 WARN  [t325] 慢查询 2504 ms select * from order_item
+2025-12-30 09:49:35 INFO  [t597] 库存同步完成 共 1449 个商品
+2025-12-30 09:50:01 INFO  [t841] 订单创建成功 orderId=A1796
+2025-12-30 09:50:10 INFO  [t737] 支付回调 orderId=A2721 状态=成功
+2025-12-30 09:50:48 DEBUG [t677] 缓存命中 key=user:1055
+2025-12-30 09:51:16 WARN  [t238] 慢查询 1055 ms select * from order_item
+2025-12-30 09:51:20 INFO  [t366] 健康检查通过
+2025-12-30 09:51:50 INFO  [t434] 库存同步完成 共 1670 个商品
+2025-12-30 09:52:08 INFO  [t870] GET /users?page=7 200
+2025-12-30 09:52:14 INFO  [t581] 健康检查通过
+2025-12-30 09:52:18 INFO  [t458] 订单创建成功 orderId=A2534
+2025-12-30 09:52:21 INFO  [t872] 支付回调 orderId=A2331 状态=成功
+2025-12-30 09:52:34 INFO  [t959] 订单创建成功 orderId=A2944
+2025-12-30 09:52:50 INFO  [t229] 订单创建成功 orderId=A2272
+2025-12-30 09:53:27 INFO  [t323] 库存同步完成 共 2371 个商品
+2025-12-30 09:53:51 INFO  [t271] 库存同步完成 共 2432 个商品
+2025-12-30 09:54:02 DEBUG [t418] 缓存命中 key=user:2243
+2025-12-30 09:54:22 INFO  [t689] 订单创建成功 orderId=A2185
+2025-12-30 09:54:48 WARN  [t832] 慢查询 2859 ms select * from order_item
+2025-12-30 09:54:55 INFO  [t813] 支付回调 orderId=A1155 状态=成功
+2025-12-30 09:55:15 WARN  [t970] 报表文件名异常 期望 report-2025-12-30.csv 实际 report-2026-12-30.csv
+    at shop.ReportJob.fileName(ReportJob.java:18)
+2025-12-30 09:55:38 INFO  [t645] 健康检查通过
+2025-12-30 09:55:43 INFO  [t618] 库存同步完成 共 2354 个商品
+2025-12-30 09:56:10 WARN  [t942] 慢查询 1698 ms select * from order_item
+2025-12-30 09:56:34 INFO  [t750] 库存同步完成 共 1216 个商品
+2025-12-30 09:57:02 INFO  [t280] 健康检查通过
+2025-12-30 09:57:42 WARN  [t927] 慢查询 2068 ms select * from order_item
+2025-12-30 09:58:12 DEBUG [t546] 缓存命中 key=user:2586
+2025-12-30 09:58:33 INFO  [t972] 健康检查通过
+2025-12-30 09:58:51 INFO  [t561] 支付回调 orderId=A2701 状态=成功
+2025-12-30 09:59:28 INFO  [t724] 支付回调 orderId=A2536 状态=成功
+2025-12-30 09:59:30 WARN  [t606] 慢查询 1776 ms select * from order_item
+2025-12-30 10:00:02 INFO  [t317] 健康检查通过
+2025-12-30 10:00:24 INFO  [t386] GET /users?page=5 200
+2025-12-30 10:01:00 DEBUG [t110] 缓存命中 key=user:2436
+2025-12-30 10:01:06 DEBUG [t347] 缓存命中 key=user:2941
+2025-12-30 10:01:42 WARN  [t876] 慢查询 1832 ms select * from order_item
+2025-12-30 10:02:14 INFO  [t558] 支付回调 orderId=A2414 状态=成功
+2025-12-30 10:02:33 INFO  [t326] 健康检查通过
+2025-12-30 10:02:53 INFO  [t779] 库存同步完成 共 2416 个商品
+2025-12-30 10:03:29 DEBUG [t643] 缓存命中 key=user:1755
+2025-12-30 10:03:51 INFO  [t460] GET /users?page=9 200
+2025-12-30 10:04:11 WARN  [t357] 慢查询 1929 ms select * from order_item
+2025-12-30 10:04:32 INFO  [t222] 支付回调 orderId=A1247 状态=成功
+2025-12-30 10:04:45 WARN  [t321] 慢查询 2097 ms select * from order_item
+2025-12-30 10:05:23 WARN  [t878] 慢查询 1991 ms select * from order_item
+2025-12-30 10:05:30 DEBUG [t952] 缓存命中 key=user:2222
+2025-12-30 10:05:54 INFO  [t283] 支付回调 orderId=A1606 状态=成功
+2025-12-30 10:06:03 INFO  [t380] GET /users?page=9 200
+2025-12-30 10:06:39 INFO  [t399] 订单创建成功 orderId=A2995
+2025-12-30 10:07:11 WARN  [t205] 慢查询 2933 ms select * from order_item
+2025-12-30 10:07:42 INFO  [t590] 健康检查通过
+2025-12-30 10:07:46 INFO  [t358] 库存同步完成 共 1697 个商品
+2025-12-30 10:07:51 INFO  [t510] 健康检查通过
+2025-12-30 10:08:01 INFO  [t252] 库存同步完成 共 1151 个商品
+2025-12-30 10:08:07 INFO  [t354] 健康检查通过
+2025-12-30 10:08:46 INFO  [t710] 订单创建成功 orderId=A2142
+2025-12-30 10:09:20 INFO  [t489] 健康检查通过
+2025-12-30 10:09:40 INFO  [t980] 库存同步完成 共 2860 个商品
+2025-12-30 10:10:17 DEBUG [t735] 缓存命中 key=user:1878
+2025-12-30 10:10:31 INFO  [t740] 订单创建成功 orderId=A2248
+2025-12-30 10:10:42 INFO  [t345] 支付回调 orderId=A1541 状态=成功
+2025-12-30 10:10:53 INFO  [t102] 支付回调 orderId=A2130 状态=成功
+2025-12-30 10:11:12 INFO  [t133] 库存同步完成 共 1922 个商品
+2025-12-30 10:11:42 INFO  [t172] 支付回调 orderId=A1590 状态=成功
+2025-12-30 10:11:57 ERROR [t370] 超卖告警 sku=HOT-1 库存10 已售13 同一毫秒内有多个线程读到 available=1
+    at shop.InventoryService.deduct(InventoryService.java:27)
+2025-12-30 10:12:25 DEBUG [t217] 缓存命中 key=user:2354
+2025-12-30 10:12:43 DEBUG [t946] 缓存命中 key=user:1460
+2025-12-30 10:12:54 INFO  [t911] 支付回调 orderId=A1146 状态=成功
+2025-12-30 10:13:23 INFO  [t227] GET /users?page=5 200
+2025-12-30 10:13:49 INFO  [t378] 库存同步完成 共 2410 个商品
+2025-12-30 10:14:18 DEBUG [t182] 缓存命中 key=user:2105
+2025-12-30 10:14:39 DEBUG [t718] 缓存命中 key=user:1081
+2025-12-30 10:14:54 INFO  [t790] GET /users?page=2 200
+2025-12-30 10:15:12 INFO  [t690] 健康检查通过
+2025-12-30 10:15:43 INFO  [t631] 订单创建成功 orderId=A2562
+2025-12-30 10:15:55 WARN  [t699] 慢查询 1905 ms select * from order_item
+2025-12-30 10:16:01 INFO  [t581] 库存同步完成 共 2300 个商品
+2025-12-30 10:16:22 INFO  [t786] GET /users?page=6 200
+2025-12-30 10:16:44 INFO  [t521] 订单创建成功 orderId=A2756
+2025-12-30 10:17:10 WARN  [t933] 慢查询 2014 ms select * from order_item
+2025-12-30 10:17:40 INFO  [t190] 健康检查通过
+2025-12-30 10:17:48 INFO  [t891] GET /users?page=6 200
+2025-12-30 10:17:49 INFO  [t773] 库存同步完成 共 2771 个商品
+2025-12-30 10:18:16 INFO  [t155] 健康检查通过
+2025-12-30 10:18:56 INFO  [t874] 支付回调 orderId=A2061 状态=成功
+2025-12-30 10:19:00 INFO  [t308] 库存同步完成 共 2280 个商品
+2025-12-30 10:19:19 INFO  [t548] GET /users?page=3 200
+2025-12-30 10:19:21 WARN  [t745] 慢查询 1992 ms select * from order_item
+2025-12-30 10:19:32 DEBUG [t418] 缓存命中 key=user:2636
+2025-12-30 10:19:59 DEBUG [t195] 缓存命中 key=user:1028
+2025-12-30 10:20:29 INFO  [t220] 支付回调 orderId=A2723 状态=成功
+2025-12-30 10:21:01 WARN  [t833] 慢查询 2704 ms select * from order_item
+2025-12-30 10:21:28 INFO  [t954] GET /users?page=5 200
+2025-12-30 10:21:58 INFO  [t664] 库存同步完成 共 1967 个商品
+2025-12-30 10:22:37 INFO  [t620] 支付回调 orderId=A1785 状态=成功
+2025-12-30 10:22:42 WARN  [t382] 慢查询 2800 ms select * from order_item
+2025-12-30 10:23:04 INFO  [t906] 健康检查通过
+2025-12-30 10:23:23 DEBUG [t843] 缓存命中 key=user:1547
+2025-12-30 10:23:33 INFO  [t557] GET /users?page=8 200
+2025-12-30 10:23:55 DEBUG [t665] 缓存命中 key=user:1991
+2025-12-30 10:24:25 INFO  [t429] 健康检查通过
+2025-12-30 10:25:02 INFO  [t492] 健康检查通过
+2025-12-30 10:25:05 INFO  [t425] 支付回调 orderId=A2753 状态=成功
+2025-12-30 10:25:30 WARN  [t779] 慢查询 1968 ms select * from order_item
+2025-12-30 10:26:02 INFO  [t137] 健康检查通过
+2025-12-30 10:26:09 INFO  [t995] 支付回调 orderId=A2028 状态=成功
+2025-12-30 10:26:43 INFO  [t567] 健康检查通过
+2025-12-30 10:27:10 INFO  [t991] 订单创建成功 orderId=A2479
+2025-12-30 10:27:15 WARN  [t580] 慢查询 2986 ms select * from order_item
+2025-12-30 10:27:37 INFO  [t738] 健康检查通过
+2025-12-30 10:28:03 ERROR [t765] 报表任务失败 java.util.ConcurrentModificationException
+    at shop.ReportJob.removeCancelled(ReportJob.java:23)
+2025-12-30 10:28:28 INFO  [t424] 健康检查通过
+2025-12-30 10:29:03 WARN  [t136] 慢查询 2471 ms select * from order_item
+2025-12-30 10:29:22 DEBUG [t332] 缓存命中 key=user:1140
+2025-12-30 10:29:29 WARN  [t878] 慢查询 1185 ms select * from order_item
+2025-12-30 10:29:58 WARN  [t270] 慢查询 2441 ms select * from order_item
+2025-12-30 10:30:01 WARN  [t432] 慢查询 1613 ms select * from order_item
+2025-12-30 10:30:24 INFO  [t483] 健康检查通过
+2025-12-30 10:30:58 INFO  [t521] 库存同步完成 共 1298 个商品
+2025-12-30 10:31:09 DEBUG [t279] 缓存命中 key=user:2396
+2025-12-30 10:31:49 INFO  [t799] 订单创建成功 orderId=A2248
+2025-12-30 10:32:04 INFO  [t572] 支付回调 orderId=A2019 状态=成功
+2025-12-30 10:32:21 WARN  [t782] 慢查询 1520 ms select * from order_item
+2025-12-30 10:32:40 INFO  [t793] 订单创建成功 orderId=A2840
+2025-12-30 10:33:09 DEBUG [t453] 缓存命中 key=user:1323
+2025-12-30 10:33:26 DEBUG [t567] 缓存命中 key=user:1612
+2025-12-30 10:33:51 INFO  [t973] 健康检查通过
+2025-12-30 10:34:16 INFO  [t685] 库存同步完成 共 1218 个商品
+2025-12-30 10:34:35 INFO  [t122] GET /users?page=5 200
+2025-12-30 10:34:53 INFO  [t108] 健康检查通过
+2025-12-30 10:35:32 DEBUG [t863] 缓存命中 key=user:2771
+2025-12-30 10:35:47 INFO  [t721] 库存同步完成 共 2705 个商品
+2025-12-30 10:36:00 INFO  [t735] 健康检查通过
+2025-12-30 10:36:07 INFO  [t742] GET /users?page=3 200
+2025-12-30 10:36:36 WARN  [t134] 慢查询 1080 ms select * from order_item
+2025-12-30 10:36:42 DEBUG [t402] 缓存命中 key=user:1747
+2025-12-30 10:36:54 INFO  [t305] GET /users?page=7 200
+2025-12-30 10:37:18 INFO  [t643] 支付回调 orderId=A2610 状态=成功
+2025-12-30 10:37:51 ERROR [t379] GET /users?page= 500 java.lang.NumberFormatException: For input string: ""
+    at shop.UserController.list(UserController.java:12)
+2025-12-30 10:38:10 INFO  [t864] GET /users?page=8 200
+2025-12-30 10:38:40 INFO  [t177] 健康检查通过
+2025-12-30 10:39:06 INFO  [t966] 支付回调 orderId=A2544 状态=成功
+2025-12-30 10:39:12 INFO  [t909] 健康检查通过
+2025-12-30 10:39:47 INFO  [t226] 库存同步完成 共 1028 个商品
+2025-12-30 10:40:25 INFO  [t490] 库存同步完成 共 1754 个商品
+2025-12-30 10:40:32 INFO  [t791] 健康检查通过
+2025-12-30 10:41:12 INFO  [t674] 支付回调 orderId=A1965 状态=成功
+2025-12-30 10:41:17 INFO  [t750] GET /users?page=4 200
+2025-12-30 10:41:44 INFO  [t219] 健康检查通过
+2025-12-30 10:42:04 INFO  [t604] 支付回调 orderId=A1092 状态=成功
+2025-12-30 10:42:39 INFO  [t238] 订单创建成功 orderId=A1199
+2025-12-30 10:43:14 INFO  [t529] 库存同步完成 共 1929 个商品
+2025-12-30 10:43:41 DEBUG [t770] 缓存命中 key=user:2520
+2025-12-30 10:44:21 INFO  [t517] 订单创建成功 orderId=A2707
+2025-12-30 10:44:35 INFO  [t554] GET /users?page=6 200
+2025-12-30 10:44:59 INFO  [t201] 库存同步完成 共 2946 个商品
+2025-12-30 10:45:22 WARN  [t162] 慢查询 1752 ms select * from order_item
+2025-12-30 10:45:30 INFO  [t968] 库存同步完成 共 1565 个商品
+2025-12-30 10:45:44 INFO  [t757] 健康检查通过
+2025-12-30 10:45:48 WARN  [t905] 慢查询 2222 ms select * from order_item
+2025-12-30 10:46:25 INFO  [t310] GET /users?page=3 200
+2025-12-30 10:46:39 INFO  [t700] 订单创建成功 orderId=A2699
+2025-12-30 10:47:01 INFO  [t892] 支付回调 orderId=A2665 状态=成功
+2025-12-30 10:47:19 INFO  [t979] 支付回调 orderId=A2615 状态=成功
+2025-12-30 10:47:36 INFO  [t917] 支付回调 orderId=A1266 状态=成功
+2025-12-30 10:47:45 INFO  [t115] 支付回调 orderId=A1225 状态=成功
+2025-12-30 10:48:23 INFO  [t431] GET /users?page=4 200
+2025-12-30 10:48:27 INFO  [t229] 订单创建成功 orderId=A1356
+2025-12-30 10:48:35 WARN  [t863] 慢查询 1862 ms select * from order_item
+2025-12-30 10:48:40 ERROR [t587] 锁定库存失败 事务1 skus=[KB-87,MS-02] 事务2 skus=[MS-02,KB-87] DeadlockLoserDataAccessException: Deadlock found when trying to get lock
+    at shop.InventoryService.lockAll(InventoryService.java:16)
+2025-12-30 10:49:18 INFO  [t211] 健康检查通过
+2025-12-30 10:49:58 INFO  [t144] 库存同步完成 共 2031 个商品
+2025-12-30 10:50:18 WARN  [t569] 慢查询 2604 ms select * from order_item
+2025-12-30 10:50:22 WARN  [t590] 慢查询 2974 ms select * from order_item
+2025-12-30 10:50:29 INFO  [t602] 健康检查通过
+2025-12-30 10:50:34 WARN  [t182] 慢查询 2863 ms select * from order_item
+2025-12-30 10:50:39 INFO  [t229] GET /users?page=3 200
+2025-12-30 10:51:00 INFO  [t490] GET /users?page=9 200
+2025-12-30 10:51:30 DEBUG [t617] 缓存命中 key=user:2086
+2025-12-30 10:51:38 DEBUG [t973] 缓存命中 key=user:1881
+2025-12-30 10:51:52 WARN  [t540] 慢查询 2333 ms select * from order_item
+2025-12-30 10:52:19 INFO  [t447] 库存同步完成 共 2818 个商品
+2025-12-30 10:52:46 INFO  [t847] 健康检查通过
+2025-12-30 10:53:07 INFO  [t781] 订单创建成功 orderId=A1640
+2025-12-30 10:53:38 INFO  [t168] GET /users?page=3 200
+2025-12-30 10:53:44 INFO  [t542] 订单创建成功 orderId=A2703
+2025-12-30 10:53:53 INFO  [t669] 订单创建成功 orderId=A2524
+2025-12-30 10:54:29 INFO  [t437] 订单创建成功 orderId=A2201
+2025-12-30 10:54:52 WARN  [t994] 慢查询 1250 ms select * from order_item
+2025-12-30 10:54:56 WARN  [t394] 慢查询 2927 ms select * from order_item
+2025-12-30 10:55:03 DEBUG [t691] 缓存命中 key=user:1639
+2025-12-30 10:55:34 DEBUG [t329] 缓存命中 key=user:1435
+2025-12-30 10:56:10 INFO  [t476] 健康检查通过
+2025-12-30 10:56:47 INFO  [t331] 订单创建成功 orderId=A2561
+2025-12-30 10:57:27 INFO  [t728] 健康检查通过
+2025-12-30 10:57:29 WARN  [t723] 慢查询 2316 ms select * from order_item
+2025-12-30 10:57:31 WARN  [t284] 慢查询 2698 ms select * from order_item
+2025-12-30 10:57:53 INFO  [t459] GET /users?page=5 200
+2025-12-30 10:58:30 INFO  [t773] 订单创建成功 orderId=A1371
+2025-12-30 10:58:32 INFO  [t193] 库存同步完成 共 1142 个商品
+2025-12-30 10:58:57 WARN  [t529] 慢查询 2086 ms select * from order_item
+2025-12-30 10:59:21 INFO  [t419] 库存同步完成 共 1698 个商品
+2025-12-30 10:59:25 WARN  [t259] 慢查询 1664 ms select * from order_item
+2025-12-30 10:59:31 INFO  [t378] 支付回调 orderId=A2545 状态=成功
+2025-12-30 11:00:03 INFO  [t721] 库存同步完成 共 2355 个商品
+2025-12-30 11:00:17 INFO  [t873] 库存同步完成 共 1848 个商品
+2025-12-30 11:00:45 DEBUG [t213] 缓存命中 key=user:1233
+2025-12-30 11:01:19 INFO  [t783] GET /users?page=8 200
+2025-12-30 11:01:45 INFO  [t713] GET /users?page=4 200
+2025-12-30 11:01:49 ERROR [t107] 结算失败 couponCode=SUMMER99 java.lang.NullPointerException
+    at shop.CouponService.apply(CouponService.java:16)
+2025-12-30 11:01:58 INFO  [t882] GET /users?page=4 200
+2025-12-30 11:02:06 INFO  [t107] GET /users?page=6 200
+2025-12-30 11:02:18 INFO  [t232] 库存同步完成 共 2529 个商品
+2025-12-30 11:02:51 INFO  [t672] 库存同步完成 共 2090 个商品
+2025-12-30 11:02:56 INFO  [t506] 健康检查通过
+2025-12-30 11:03:24 INFO  [t119] 健康检查通过
+2025-12-30 11:03:45 INFO  [t689] 库存同步完成 共 2886 个商品
+2025-12-30 11:04:12 INFO  [t396] 库存同步完成 共 2174 个商品
+2025-12-30 11:04:33 INFO  [t275] 订单创建成功 orderId=A1829
+2025-12-30 11:04:57 INFO  [t190] 健康检查通过
+2025-12-30 11:05:13 INFO  [t546] 库存同步完成 共 2729 个商品
+2025-12-30 11:05:19 DEBUG [t505] 缓存命中 key=user:1820
+2025-12-30 11:05:34 INFO  [t441] 健康检查通过
+2025-12-30 11:06:07 INFO  [t748] 健康检查通过
+2025-12-30 11:06:20 INFO  [t894] 订单创建成功 orderId=A2086
+2025-12-30 11:06:36 INFO  [t205] GET /users?page=3 200
+2025-12-30 11:06:48 INFO  [t716] 支付回调 orderId=A1524 状态=成功
+2025-12-30 11:07:00 INFO  [t891] 支付回调 orderId=A2556 状态=成功
+2025-12-30 11:07:37 WARN  [t878] 慢查询 2011 ms select * from order_item
+2025-12-30 11:07:58 DEBUG [t254] 缓存命中 key=user:1919
+2025-12-30 11:08:27 INFO  [t746] 库存同步完成 共 1139 个商品
+2025-12-30 11:09:05 INFO  [t157] GET /users?page=5 200
+2025-12-30 11:09:25 INFO  [t572] GET /users?page=2 200
+2025-12-30 11:09:49 INFO  [t951] 库存同步完成 共 1077 个商品
+2025-12-30 11:10:29 INFO  [t708] GET /users?page=2 200
+2025-12-30 11:11:07 DEBUG [t667] 缓存命中 key=user:1787
+2025-12-30 11:11:36 INFO  [t929] 健康检查通过
+2025-12-30 11:11:57 DEBUG [t719] 缓存命中 key=user:2334
+2025-12-30 11:12:01 INFO  [t561] 库存同步完成 共 2026 个商品
+2025-12-30 11:12:07 INFO  [t616] 订单创建成功 orderId=A2660
+2025-12-30 11:12:23 WARN  [t824] 慢查询 1353 ms select * from order_item
+2025-12-30 11:12:52 ERROR [t549] 平摊优惠失败 discount=10 itemCount=3 java.lang.ArithmeticException: Non-terminating decimal expansion; no exact representable decimal result.
+    at shop.CouponService.share(CouponService.java:22)
+2025-12-30 11:13:16 DEBUG [t481] 缓存命中 key=user:2070
+2025-12-30 11:13:38 INFO  [t795] GET /users?page=7 200
+2025-12-30 11:13:43 DEBUG [t437] 缓存命中 key=user:1107
+2025-12-30 11:14:02 INFO  [t358] 订单创建成功 orderId=A2142
+2025-12-30 11:14:24 WARN  [t183] 慢查询 2744 ms select * from order_item
+2025-12-30 11:14:47 DEBUG [t417] 缓存命中 key=user:2359
+2025-12-30 11:14:56 WARN  [t709] 慢查询 2430 ms select * from order_item
+2025-12-30 11:15:16 WARN  [t672] 慢查询 2921 ms select * from order_item
+2025-12-30 11:15:25 INFO  [t786] 库存同步完成 共 2317 个商品
+2025-12-30 11:15:31 WARN  [t761] 慢查询 2697 ms select * from order_item
+2025-12-30 11:15:55 WARN  [t118] 慢查询 1867 ms select * from order_item
+2025-12-30 11:16:09 INFO  [t449] GET /users?page=3 200
+2025-12-30 11:16:24 INFO  [t240] 健康检查通过
+2025-12-30 11:16:31 INFO  [t619] 支付回调 orderId=A1158 状态=成功
+2025-12-30 11:16:34 INFO  [t777] 健康检查通过
+2025-12-30 11:17:13 INFO  [t485] GET /users?page=3 200
+2025-12-30 11:17:53 INFO  [t928] 支付回调 orderId=A1332 状态=成功
+2025-12-30 11:17:56 INFO  [t520] 支付回调 orderId=A2476 状态=成功
+2025-12-30 11:18:25 INFO  [t725] GET /users?page=4 200
+2025-12-30 11:18:40 INFO  [t646] GET /users?page=8 200
+2025-12-30 11:18:53 INFO  [t476] 支付回调 orderId=A1633 状态=成功
+2025-12-30 11:19:23 WARN  [t887] 慢查询 2939 ms select * from order_item
+2025-12-30 11:19:56 INFO  [t640] GET /users?page=7 200
+2025-12-30 11:20:09 INFO  [t920] 库存同步完成 共 2978 个商品
+2025-12-30 11:20:13 DEBUG [t756] 缓存命中 key=user:1283
+2025-12-30 11:20:49 INFO  [t205] 库存同步完成 共 2790 个商品
+2025-12-30 11:20:57 WARN  [t391] 慢查询 2732 ms select * from order_item
+2025-12-30 11:21:15 INFO  [t560] 订单创建成功 orderId=A2562
+2025-12-30 11:21:21 DEBUG [t327] 缓存命中 key=user:1301
+2025-12-30 11:21:23 INFO  [t524] 健康检查通过

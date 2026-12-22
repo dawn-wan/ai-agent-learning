@@ -1,0 +1,27 @@
+"""4-2 课练习：手写向量检索。把 ... 换成你的代码，运行本文件检查。"""
+import math
+
+
+def cosine(a: list[float], b: list[float]) -> float:
+    """第 1 题：余弦相似度 = 点积 ÷（a 的长度 × b 的长度）。"""
+    ...
+
+
+def top_k(query: list[float], items: dict[str, list[float]], k: int) -> list[tuple[str, float]]:
+    """第 2 题：返回最相似的 k 个（名称, 相似度），从高到低。"""
+    ...
+
+
+# ---- 下面是检查代码，不用改 ----
+if __name__ == "__main__":
+    assert abs(cosine([1, 0], [2, 0]) - 1) < 1e-9, "方向相同，和长度无关"
+    assert abs(cosine([1, 0], [0, 3])) < 1e-9, "互相垂直"
+    assert abs(cosine([1, 1], [-1, -1]) + 1) < 1e-9, "方向相反"
+    assert abs(cosine([1, 2, 3], [4, 5, 6]) - 0.974631846) < 1e-6
+    print("第 1 题通过")
+
+    items = {"猫": [0.9, 0.1], "狗": [0.8, 0.3], "汽车": [0.1, 0.9]}
+    assert [name for name, _ in top_k([1, 0], items, 2)] == ["猫", "狗"]
+    assert [name for name, _ in top_k([0, 1], items, 1)] == ["汽车"]
+    assert len(top_k([0, 1], items, 10)) == 3
+    print("第 2 题通过")

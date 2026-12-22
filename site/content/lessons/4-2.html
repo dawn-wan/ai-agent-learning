@@ -1,0 +1,60 @@
+<p class="lead">用户说“任务晚了 8 小时”，文档里写的是“默认使用 UTC 时区”，一个词都对不上。怎么找到它？答案是把意思变成坐标。</p>
+
+<section class="think">
+<h2>意思相近，位置就相近</h2>
+<p><strong>向量模型</strong>（Embedding）读一段文字，输出一串数字，通常有一千个左右。你可以把它看成这段文字在“意思空间”里的坐标：意思相近的，方向就接近。</p>
+<p>一千维画不出来，下面用两维示意。坐标是手工编的，只为说明道理：</p>
+<div data-widget="vector-map"></div>
+<h3>怎么衡量接近</h3>
+<p>常用<strong>余弦相似度</strong>：只看两个箭头的夹角，不看长短。方向完全一致是 1，互相垂直是 0，相反是 -1。公式是初中数学：</p>
+<pre data-lang="text">相似度 = (a1×b1 + a2×b2 + …) ÷ (a 的长度 × b 的长度)</pre>
+<p>注意，<strong>分数只能用来排序</strong>。0.6 算高还是低，每个模型都不一样，不能照搬别人的阈值。</p>
+
+<h3>它不擅长什么</h3>
+<ul>
+<li><strong>编号和专有名词。</strong><code>BB-4031</code> 和 <code>BB-4013</code> 在它看来几乎一样。</li>
+<li><strong>否定。</strong>“支持退款”和“不支持退款”谈的是同一件事，所以很接近。</li>
+<li><strong>数字和条件。</strong>“超过 30 天的订单”不能靠它筛选，那是 SQL 的工作。</li>
+</ul>
+<p>所以真实项目里，向量检索往往要和关键词检索配合，这是 4-5 课的内容。</p>
+</section>
+
+<section class="act">
+<h2>先手写，再调用</h2>
+<h3>练习：余弦相似度</h3>
+<p>不需要 API Key：</p>
+<pre data-lang="powershell">Copy-Item site/code/s4_02_exercise.py practice/</pre>
+<pre data-lang="powershell">python practice/s4_02_exercise.py</pre>
+<pre data-src="s4_02_exercise.py"></pre>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s4_02_answer.py"></pre></details>
+
+<h3>配置向量模型</h3>
+<p>向量模型和聊天模型是两回事，要单独配置。打开 <code>.env.example</code>，把末尾的 <code>EMBED_*</code> 选一组复制到 <code>.env</code>：</p>
+<table>
+<tr><th>选择</th><th>模型</th><th>向量长度</th></tr>
+<tr><td>阿里云百炼</td><td><code>text-embedding-v4</code></td><td>默认 1024，一次最多 10 条</td></tr>
+<tr><td>OpenAI</td><td><code>text-embedding-3-small</code></td><td>1536</td></tr>
+<tr><td>本地 Ollama，免费</td><td><code>bge-m3</code>，约 1.2GB</td><td>运行后看输出</td></tr>
+</table>
+<p>DeepSeek 和 Claude 不提供向量接口，聊天用它们的话，向量另选一家就行。以上核对于 2026 年 12 月。</p>
+<pre data-src="embed.py"></pre>
+
+<h3>看看它的长处和短处</h3>
+<pre data-lang="powershell">python site/code/s4_02_similarity.py</pre>
+<pre data-src="s4_02_similarity.py"></pre>
+<p>第一组应该能找到时区那一句，尽管没有相同的关键词。后两组重点看<strong>第一名和第二名的差距</strong>：差得很小，说明它其实分不清，只是碰巧排对了。</p>
+<p>换成你自己工作中的例子，再加两组：一组你觉得它能行，一组你觉得它不行，验证你的判断。</p>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="1"><p>文档的向量用模型 A 算，提问的向量用模型 B 算，会怎样？</p>
+<ol><li>结果毫无意义，因为两套坐标系不相通</li><li>没有问题，向量都是数字</li><li>只会慢一点</li></ol>
+<p class="why">就像一个用经纬度，一个用门牌号。换向量模型，必须把所有文档重新算一遍。</p></div>
+<div class="quiz" data-answer="3"><p>用户搜索订单号“A1024”，用什么找最合适？</p>
+<ol><li>向量检索</li><li>让模型猜</li><li>数据库的精确匹配</li></ol>
+<p class="why">要精确的，就用精确的办法。向量检索永远会返回“最像的”，哪怕根本不对。</p></div>
+<div class="quiz" data-answer="2"><p>问一个文档里完全没有的问题，向量检索会返回什么？</p>
+<ol><li>空结果</li><li>仍然返回最接近的几条，只是并不相关</li><li>报错</li></ol>
+<p class="why">它只会排序，不会判断有没有。所以要在提示词里允许模型说“资料里没有提到”。</p></div>
+</section>

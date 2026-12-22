@@ -1,0 +1,63 @@
+<p class="lead">同一个模型，工具设计得好不好，效果可能天差地别。这一课学怎么写出模型用得对的工具，并让代码自动生成说明书。</p>
+
+<section class="think">
+<h2>把工具当成写给新同事的接口</h2>
+<p>这位新同事很聪明，但只能看接口文档，看不到代码，也不能来问你。按这个标准检查你的工具：</p>
+<table>
+<tr><th>原则</th><th>不好</th><th>好</th></tr>
+<tr><td>名称说清动作和对象</td><td><code>process</code>、<code>query2</code></td><td><code>search_orders</code></td></tr>
+<tr><td>描述写明什么时候用、有什么限制</td><td>“查订单”</td><td>“按客户查找订单，从新到旧。不知道姓名时先询问”</td></tr>
+<tr><td>参数少，有明确的取值范围</td><td>一个万能的 <code>filter: str</code></td><td><code>status</code> 只能是三种之一</td></tr>
+<tr><td>按任务设计，不照搬现有接口</td><td>要连调三个接口才能查到一件事</td><td>一次返回需要的信息</td></tr>
+<tr><td>返回精简、可读</td><td>50 个字段，状态是 <code>3</code></td><td>只有相关字段，状态是“待出库”</td></tr>
+<tr><td>说明结果是否完整</td><td>只给前 5 条，不作声</td><td>“共 37 条，显示前 5 条”</td></tr>
+</table>
+<p>返回值尤其容易被忽视。工具结果会一直留在消息列表里，<strong>每一步都要重新发送、重新付费</strong>。一次返回 5 万字，后面每一步都会背着它走。</p>
+
+<h3>工具要几个</h3>
+<p>功能重叠的工具会让模型犹豫。如果连你都说不清什么时候该用 A、什么时候该用 B，模型也分不清，那就合并。刚开始控制在 10 个以内比较稳妥。</p>
+</section>
+
+<section class="act">
+<h2>让代码自己写说明书</h2>
+<p>手写 JSON Schema 又长又容易和代码不一致。0-4 课说过，类型标注可以在运行时读取，现在就用上：函数名当名称，文档字符串当描述，类型标注变成参数说明。这和 Springdoc 从注解生成 OpenAPI 文档是一个思路。</p>
+<pre data-src="toolkit.py"></pre>
+<p>重点看 <code>tool</code> 这个装饰器：<code>create_model</code> 根据函数签名现造了一个 Pydantic 类，于是<strong>生成说明书</strong>和<strong>校验参数</strong>用的是同一份定义。<code>execute</code> 里的错误处理会在 2-4 课细讲。</p>
+
+<h3>用起来</h3>
+<p>这个脚本不需要 API Key，直接看模型会收到什么：</p>
+<pre data-lang="powershell">python site/code/s2_02_tools.py</pre>
+<pre data-src="s2_02_tools.py"></pre>
+<p><code>Annotated[类型, Field(...)]</code> 就是给类型附加说明，相当于在 Java 参数上加注解。</p>
+
+<h3>练习：改造三个糟糕的工具</h3>
+<p>假设公司里有下面三个现成的接口。请在 <code>practice/better_tools.py</code> 里，用 <code>@tool</code> 重新设计（函数体返回假数据就行）：</p>
+<pre data-lang="python">
+def getData(type: int, id: str, flag: bool): ...
+# type 1=客户 2=订单 3=商品，flag 表示要不要明细
+
+def update(json_str: str): ...
+# 更新订单，json_str 里可以放任何字段
+
+def list_all_customers(): ...
+# 返回全部客户，大约 8 万条
+</pre>
+<pre data-lang="powershell">Copy-Item site/code/toolkit.py practice/</pre>
+<details><summary>参考思路</summary>
+<ul>
+<li><code>getData</code>：拆成 <code>get_customer</code>、<code>get_order</code>、<code>get_product</code>。数字代码对模型毫无意义；明细直接带上，或者拆成单独的工具。</li>
+<li><code>update</code>：按真实业务动作拆，例如 <code>change_address(order_id, address)</code>、<code>cancel_order(order_id, reason)</code>，并标记 <code>risk="write"</code>。允许改任意字段，等于把数据库交出去了。</li>
+<li><code>list_all_customers</code>：改成 <code>search_customers(keyword, limit)</code>，返回总数和前几条。</li>
+</ul></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<p>运行你的练习，打印每个工具的 <code>schema()</code>，把这段 JSON 发给任意一个聊天模型，问它：“只看这些说明，你知道什么时候该用哪个工具吗？有什么不清楚的？”它的疑问就是你要补充的描述。</p>
+<div class="quiz" data-answer="2"><p>模型经常把日期传成“昨天”，而你的工具需要 <code>2026-12-21</code>。怎么改最好？</p>
+<ol><li>换一个更聪明的模型</li><li>在参数描述里写明格式和例子，在系统提示词里给出今天的日期，并校验格式</li><li>在工具里悄悄把看不懂的日期当成今天</li></ol>
+<p class="why">模型不知道今天是哪天，所以两样信息都要给。悄悄兜底最危险，结果错了也没有人知道。</p></div>
+<div class="quiz" data-answer="1"><p>搜索工具只返回前 5 条，却没说总数。最可能引发什么问题？</p>
+<ol><li>模型以为只有 5 条，得出错误的统计结论</li><li>程序会抛异常</li><li>模型拒绝使用这个工具</li></ol>
+<p class="why">用户问“小林有多少订单”，它会自信地回答 5 个。</p></div>
+</section>

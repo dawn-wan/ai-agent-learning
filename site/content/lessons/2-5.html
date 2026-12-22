@@ -1,0 +1,48 @@
+<p class="lead">一个停不下来的循环，会一直花你的钱。这一课给 Agent 装上保险丝，而且让它在被叫停时，也能给用户一个交代。</p>
+
+<section class="think">
+<h2>它为什么会停不下来</h2>
+<ul>
+<li><strong>目标达不到。</strong>要找的资料根本不存在，它换着关键词一直搜。</li>
+<li><strong>原地打转。</strong>用同样的参数反复调用，期待不一样的结果。</li>
+<li><strong>越走越偏。</strong>查着查着去研究别的问题了。</li>
+</ul>
+<h3>四根保险丝</h3>
+<table>
+<tr><th>限制</th><th>防什么</th><th>怎么定</th></tr>
+<tr><td>最大步数</td><td>死循环</td><td>看正常任务的步数，留两倍余量</td></tr>
+<tr><td>token 预算</td><td>单步内容特别大，步数不多也很贵</td><td>按能接受的单次费用倒推</td></tr>
+<tr><td>总时间</td><td>工具或模型太慢</td><td>看用户愿意等多久</td></tr>
+<tr><td>重复调用</td><td>原地打转</td><td>同样的调用第 3 次就拦下</td></tr>
+</table>
+<p>为什么是第 3 次，不是第 2 次？因为有些重复是合理的，比如改完数据后再查一遍确认。如果工具本来就要轮询（“任务完成了吗”），应该给它单独的规则。</p>
+
+<h3>叫停也要体面</h3>
+<p>到达上限就直接抛异常，前面花的钱全浪费了，用户只看到“出错了”。更好的做法是<strong>再给模型最后一次机会</strong>：告诉它不能再用工具了，根据已有信息，说明查到了什么、没查到什么、建议下一步怎么做。</p>
+</section>
+
+<section class="act">
+<h2>先写保险丝，再接进循环</h2>
+<h3>练习：LoopGuard</h3>
+<pre data-lang="powershell">Copy-Item site/code/s2_05_exercise.py practice/</pre>
+<pre data-lang="powershell">python practice/s2_05_exercise.py</pre>
+<pre data-src="s2_05_exercise.py"></pre>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s2_05_answer.py"></pre></details>
+
+<h3>接进 Agent</h3>
+<p>下面的搜索工具<strong>故意永远搜不到</strong>，看看保险丝怎么起作用：</p>
+<pre data-lang="powershell">python site/code/s2_05_limits.py</pre>
+<pre data-src="s2_05_limits.py"></pre>
+<p>注意收尾那次请求<strong>仍然带着工具说明书</strong>。历史里有工具调用却不带说明书，有些厂商会报错。所以我们用文字要求它别再调用；万一它还是要调用，代码也不会执行。</p>
+<p>试着去掉收尾提示，触发上限时直接返回“步数用完”，比较一下两种体验。</p>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="3"><p>Agent 平时 4 步完成任务，今天突然经常跑满 20 步的上限。最该做什么？</p>
+<ol><li>把上限改成 50</li><li>把上限改成 5</li><li>看几条执行轨迹，弄清楚它在哪里打转</li></ol>
+<p class="why">触发上限是一个信号。可能某个工具坏了，也可能资料被移走了。“触发上限的比例”应该成为线上监控的指标。</p></div>
+<div class="quiz" data-answer="1"><p>只限制步数，不限制 token，有什么风险？</p>
+<ol><li>某一步返回了超大内容，之后每一步都要重发，几步就花掉很多钱</li><li>没有风险，步数少费用就低</li><li>模型会拒绝回答</li></ol>
+<p class="why">费用 = 步数 × 每步的长度，两个都要管。</p></div>
+</section>

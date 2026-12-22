@@ -1,0 +1,7 @@
+{
+  "01.txt": {"is_resume": true, "name": "陈一鸣", "phone": "13800000001", "email": "chenyiming@example.com", "degree": "本科"},
+  "02.txt": {"is_resume": true, "name": "Lily Zhao", "phone": null, "email": "lily.zhao@example.com", "degree": "硕士"},
+  "03.txt": {"is_resume": true, "name": "王小川", "phone": "13800000003", "email": null, "degree": "大专"},
+  "04.txt": {"is_resume": true, "name": "赵敏", "phone": null, "email": null, "degree": "本科"},
+  "05.txt": {"is_resume": false, "name": null, "phone": null, "email": null, "degree": null}
+}

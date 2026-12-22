@@ -1,0 +1,6 @@
+Name: Lily Zhao | lily.zhao@example.com
+Senior Data Engineer with 6 years of experience
+- Harbor Analytics (2020-01 to present): built Spark pipelines
+- Bluebird Labs (2018-06 to 2019-12): ETL developer
+Skills: Python, Spark, Airflow, SQL
+M.Sc. Statistics, Northlake University, 2018

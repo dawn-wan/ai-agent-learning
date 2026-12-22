@@ -1,0 +1,55 @@
+<p class="lead">Agent 每一步都要重发前面的全部内容。好在厂商能把重复的开头缓存下来，便宜很多，也快很多。你要做的，只是别把它弄失效。</p>
+
+<section class="think">
+<h2>只认开头，一个字都不能差</h2>
+<p>提示词缓存的规则叫<strong>前缀匹配</strong>：从第一个字开始往后比较，相同的部分走缓存，遇到第一处不同，<strong>后面的全部重新计算</strong>。</p>
+<p>请求的内容大致按这个顺序拼接：工具说明书、系统提示词、消息历史。Agent 循环只在末尾追加，天然适合缓存，直到你做了下面这些事：</p>
+<table>
+<tr><th>常见的破坏者</th><th>改法</th></tr>
+<tr><td>系统提示词开头写着精确到秒的当前时间</td><td>只写日期，或者把时间放进最新的用户消息</td></tr>
+<tr><td>系统提示词里有用户名、请求编号</td><td>挪到固定内容的后面</td></tr>
+<tr><td>每次请求工具的顺序或数量不一样</td><td>固定工具列表和顺序</td></tr>
+<tr><td>修改或删除了历史中间的消息</td><td>只追加；必须压缩时，一次多压一些，不要每步都压</td></tr>
+<tr><td>中途换模型</td><td>缓存不能跨模型使用</td></tr>
+</table>
+<p>注意最后两条和上一课是冲突的：清理旧结果会改动历史，缓存从那里开始就失效了。所以上一课的压缩器<strong>超过阈值才动手</strong>。上下文不长的时候，什么都不做往往最便宜。</p>
+
+<h3>各家的规则</h3>
+<table>
+<tr><th>厂商</th><th>怎么开启</th><th>命中数量在哪里看</th></tr>
+<tr><td>DeepSeek</td><td>自动</td><td><code>usage.prompt_cache_hit_tokens</code></td></tr>
+<tr><td>阿里云百炼</td><td>自动，多数模型至少 1024 token；也有手动模式</td><td><code>usage.prompt_tokens_details.cached_tokens</code></td></tr>
+<tr><td>OpenAI</td><td>自动，较新的模型至少 1024 token；较新的模型写入缓存时单价更高</td><td>同上</td></tr>
+<tr><td>Claude</td><td>兼容接口不支持，要用原生接口并手动标记</td><td>原生接口的 <code>cache_read_input_tokens</code></td></tr>
+<tr><td>Ollama</td><td>本地运行，不按 token 收费</td><td>不适用</td></tr>
+</table>
+<p>命中部分的价格通常是原价的一折到两折，有的更低。以上核对于 2026 年 12 月，具体折扣看官网。</p>
+</section>
+
+<section class="act">
+<h2>亲眼看看差别</h2>
+<p>同样的规定、同样的问题，只是把时间换了个位置：</p>
+<pre data-lang="powershell">python site/code/s3_03_cache.py</pre>
+<pre data-src="s3_03_cache.py"></pre>
+<p>预期第一组始终命中为 0；第二组从第二个问题开始大量命中。如果第二组也是 0，先对照上表，看你用的厂商是否支持；缓存也不保证一定命中，可以再跑一次。</p>
+
+<h3>练习：给账本加上缓存</h3>
+<p>修改 1-7 课的 <code>ledger.py</code>：</p>
+<ol>
+<li>记录每次命中的 token 数。</li>
+<li>在 <code>.env</code> 里加一个 <code>LLM_PRICE_CACHED</code>，正确计算费用：命中部分按缓存价，其余按原价。</li>
+<li>打印总命中率。</li>
+</ol>
+<details><summary>第 2 题提示</summary><p>这几家返回的 <code>prompt_tokens</code> 已经包含命中的部分，所以费用是：（输入 − 命中）× 原价 + 命中 × 缓存价 + 输出 × 输出价。如果忘了减去命中部分，就会重复计费。</p></details>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<div class="quiz" data-answer="2"><p>系统提示词有 5000 token，第一行是“当前时间：14:03:27”。会怎样？</p>
+<ol><li>只有第一行不走缓存</li><li>几乎每次请求都从头计算，完全用不上缓存</li><li>没有影响，厂商会忽略时间</li></ol>
+<p class="why">差异出现在最前面，后面的内容即使一模一样也不能命中。</p></div>
+<div class="quiz" data-answer="3"><p>一个客服机器人，下面哪种排列最有利于缓存？</p>
+<ol><li>用户资料 → 公司规定 → 对话历史</li><li>对话历史 → 公司规定 → 用户资料</li><li>公司规定 → 用户资料 → 对话历史</li></ol>
+<p class="why">越稳定、越多人共用的越靠前。这样不同用户之间也能共享公司规定那一段。</p></div>
+<div class="note"><p>命中率应该放进监控。它突然下降，往往是有人往提示词开头加了会变的内容，账单要过几天才会告诉你。</p></div>
+</section>

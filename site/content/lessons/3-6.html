@@ -1,0 +1,54 @@
+<p class="lead">阶段项目：给自己做一个学习助手。它记得你学到哪里、哪里薄弱，按计划出题。做完就能天天用。</p>
+
+<section class="think">
+<h2>需求和设计</h2>
+<p>你打开它，它先看今天该复习什么，出一道题；你回答，它点评并记录；答错的明天再考，答对的隔更久再考。第二天打开，它接着来。</p>
+<p>动手之前，先把每件事分给合适的角色：</p>
+<table>
+<tr><th>工作</th><th>交给谁</th><th>为什么</th></tr>
+<tr><td>出题、点评、追问</td><td>模型</td><td>要理解语言</td></tr>
+<tr><td>判断对错</td><td>模型，但要说明依据</td><td>答案没有固定写法</td></tr>
+<tr><td>计算下次复习日期</td><td><strong>代码</strong></td><td>规则明确，不能算错</td></tr>
+<tr><td>保存记录</td><td>代码</td><td>必须可靠</td></tr>
+<tr><td>课程要点</td><td>读这个网站的大纲文件</td><td>有现成的权威来源，不让模型凭空出题</td></tr>
+</table>
+<p>数据分成三类，对应这个阶段学的三种存储：</p>
+<ul>
+<li><strong>会话历史</strong>（3-4 课）：聊到哪里了。</li>
+<li><strong>长期记忆</strong>（3-5 课）：你的偏好和背景，比如“喜欢用 Spring 举例”。</li>
+<li><strong>业务数据</strong>：每节课的答题记录和复习日期。它有结构、要计算，所以单独建表，不要塞进记忆里。</li>
+</ul>
+</section>
+
+<section class="act">
+<h2>自己实现一遍</h2>
+<ol>
+<li>先写复习计划，它是纯粹的代码逻辑：连续答对，间隔依次是 1、3、7、14、30 天；答错就清零，明天再来。<strong>写好测试再往下走。</strong></li>
+<li>写三个工具：今天该复习什么、查看课程要点、记录答题结果。</li>
+<li>写系统提示词：一次一题；答错时先指出误解；模棱两可就追问。</li>
+<li>接上会话保存、压缩和长期记忆。</li>
+<li>真实使用三天，每天记一条它做得不好的地方，再改进。</li>
+</ol>
+<div class="note"><p>第 5 步最有价值。自己做的东西自己用，才会发现测试里想不到的问题，比如“它出的题太简单”“同一题点评了两次”。</p></div>
+</section>
+
+<section class="observe">
+<h2>验收</h2>
+<ul>
+<li>关掉再打开，它知道你是谁、上次考到哪里。</li>
+<li>故意答错一题，查看数据库：记录里写清了误解在哪里，明天会再次出现。</li>
+<li>故意给一个含糊的回答，它会追问，而不是直接算你对。</li>
+<li>问它“第 9 阶段讲什么”，它不会编造还没有写好的课程内容。</li>
+</ul>
+<p>先看复习计划的部分，直接运行会执行自带的检查：</p>
+<pre data-lang="powershell">python site/code/s3_06_review.py</pre>
+<details><summary>参考实现：复习计划</summary><pre data-src="s3_06_review.py"></pre></details>
+<pre data-lang="powershell">python site/code/s3_06_study_buddy.py</pre>
+<details><summary>参考实现：学习助手</summary><pre data-src="s3_06_study_buddy.py"></pre></details>
+<div class="quiz" data-answer="2"><p>为什么复习日期由代码计算，不让模型直接决定？</p>
+<ol><li>模型不认识日期</li><li>规则是确定的，用代码能测试、能保证一致</li><li>为了少写一个工具</li></ol>
+<p class="why">能写成规则的就写成代码，把模型留给需要理解和判断的部分。</p></div>
+<div class="quiz" data-answer="3"><p>答题记录为什么单独建表，不存进长期记忆？</p>
+<ol><li>记忆存不下</li><li>记忆不支持中文</li><li>需要按日期查询和排序，是结构化的业务数据</li></ol>
+<p class="why">“今天该复习哪些课”是一句 SQL 的事。放进一堆文字里，就只能让模型去猜了。</p></div>
+</section>

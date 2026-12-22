@@ -1,0 +1,59 @@
+<p class="lead">任务长了，上下文总会涨到放不下，或者付不起。这一课学两种瘦身办法，以及一个很多人会踩的坑。</p>
+
+<section class="think">
+<h2>先扔旧资料，再写交接笔记</h2>
+<h3>办法一：清理旧的工具结果</h3>
+<p>十步之前读的那段日志，有用的结论已经体现在模型后来的判断里了。把原文换成一句“已清理，需要请重新调用”，模型真要用时可以再查一次。</p>
+<p>优点：不调用模型，不花钱，不会歪曲信息。<strong>永远先用它。</strong></p>
+
+<h3>办法二：把旧对话写成摘要</h3>
+<p>清理之后还是太长，就让模型把前面的工作写成一份交接笔记，用笔记替换原来的消息。就像你要休假，把手上的事交接给同事。</p>
+<p>摘要一定会丢信息，关键是别丢错。要明确要求它保留：</p>
+<ul>
+<li>用户的目标和要求，尤其是“不要做什么”；</li>
+<li>已经确认的事实，编号、金额、文件名必须原样；</li>
+<li>试过但行不通的办法，否则它会再试一遍；</li>
+<li>还没完成的事。</li>
+</ul>
+
+<h3>坑：不能把调用和结果拆开</h3>
+<p>随手写 <code>messages[-10:]</code>，第一条可能正好是一个工具结果，而它对应的调用已经被切掉了。接口会报 400，而且只在特定长度时出现，非常难查。所以切割位置必须检查。</p>
+</section>
+
+<section class="act">
+<h2>先练切割，再看完整实现</h2>
+<h3>练习：安全地切割</h3>
+<pre data-lang="powershell">Copy-Item site/code/s3_02_exercise.py practice/</pre>
+<pre data-lang="powershell">python practice/s3_02_exercise.py</pre>
+<pre data-src="s3_02_exercise.py"></pre>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s3_02_answer.py"></pre></details>
+
+<h3>完整的压缩器</h3>
+<pre data-src="compaction.py"></pre>
+<p>几个设计上的选择：</p>
+<ul>
+<li><strong>它是 Agent 的 <code>prepare</code>，只影响发送的内容。</strong>完整历史始终留着，出了问题可以回溯，也可以换个策略重来。</li>
+<li><strong>用户的问题保留原文</strong>，不能只剩转述，否则任务会慢慢走样。</li>
+<li><strong>摘要会记住已经处理到哪里</strong>，不会每一步都重写一遍。</li>
+<li>摘要没有正常生成时直接报错，不拿半截笔记继续工作。</li>
+</ul>
+<p>比较三种策略发送的 token，不需要 API Key：</p>
+<pre data-lang="powershell">python site/code/s3_02_compact.py</pre>
+<pre data-src="s3_02_compact.py"></pre>
+</section>
+
+<section class="observe">
+<h2>压缩之后，它还记得吗</h2>
+<p>省了 token 不算成功，<strong>任务还能正确完成</strong>才算。验证的办法：准备几个只有前文才有答案的问题，压缩之后再问一遍。</p>
+<ol>
+<li>用真实模型和 3-4 课的聊天程序，先告诉它三件事：一个编号、一个“不要做什么”的要求、一个试过没用的办法。</li>
+<li>把 <code>Compactor</code> 的 <code>trigger</code> 调到很小，比如 500，<code>keep</code> 调到 200，继续聊几轮，触发压缩。</li>
+<li>问它这三件事，看丢了哪一件，再去改摘要的提示词。</li>
+</ol>
+<div class="quiz" data-answer="3"><p>为什么优先清理工具结果，而不是直接写摘要？</p>
+<ol><li>摘要不支持中文</li><li>工具结果不占 token</li><li>清理不花钱、不会歪曲信息，而且需要时能重新查</li></ol>
+<p class="why">前提是这个工具可以重复调用。如果结果是一次性的（比如用户上传后就删除的文件），就要先把要点记下来。</p></div>
+<div class="quiz" data-answer="1"><p>压缩之后，Agent 又去试了一个早就失败过的办法。应该改哪里？</p>
+<ol><li>在摘要要求里写明“保留试过但行不通的办法”</li><li>把最大步数调大</li><li>给它更多工具</li></ol>
+<p class="why">这个信息在压缩时丢了。摘要的提示词要根据这类真实的失败来不断补充。</p></div>
+</section>

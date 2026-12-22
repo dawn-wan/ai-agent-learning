@@ -1,0 +1,57 @@
+<p class="lead">这一课解决一个看似奇怪的问题：模型每次都“失忆”，聊天软件却记得你说过的话。学完你会写出自己的命令行聊天程序。</p>
+
+<section class="think">
+<h2>记忆是你的程序给的</h2>
+<p>大模型接口和普通的 REST 接口一样<strong>无状态</strong>。服务器处理完一次请求，不会记得你是谁。先跑一下这个脚本，亲眼看看：</p>
+<pre data-lang="powershell">python site/code/s1_03_memory_demo.py</pre>
+<pre data-src="s1_03_memory_demo.py"></pre>
+<p>第一段里，它答不出你叫什么。第二段能答对，只因为我们把前面的对话原样又发了一遍。</p>
+<p>用 Java 来类比：没有 Session 的服务端，每次都靠客户端把全部状态带过来，有点像 JWT。区别是，这里带的是<strong>整段对话</strong>。</p>
+
+<h3>消息列表的规矩</h3>
+<ul>
+<li><code>system</code> 放最前面，一条就够。</li>
+<li>后面 <code>user</code> 和 <code>assistant</code> 交替出现，最后一条是用户的新问题。</li>
+<li>模型的回答要<strong>由你自己</strong>追加进列表，漏掉这一步是新手最常见的 bug。</li>
+</ul>
+
+<h3>越聊越贵</h3>
+<p>每一轮都要把之前所有内容重发一遍。假设每轮问答合计 500 token：</p>
+<table>
+<tr><th>轮次</th><th>这一轮要发送</th><th>累计发送</th></tr>
+<tr><td>第 1 轮</td><td>约 500</td><td>约 500</td></tr>
+<tr><td>第 10 轮</td><td>约 5,000</td><td>约 27,500</td></tr>
+<tr><td>第 50 轮</td><td>约 25,000</td><td>约 637,500</td></tr>
+</table>
+<p>轮数变成 5 倍，累计费用变成 20 多倍。所以必须限制带多少历史。最简单的办法是只留最近 N 条；更聪明的压缩方法放在第 3 阶段。</p>
+</section>
+
+<section class="act">
+<h2>写一个聊天程序</h2>
+<pre data-lang="powershell">python site/code/s1_03_chat.py</pre>
+<pre data-src="s1_03_chat.py"></pre>
+<p>代码里有三个细节，都是真实项目会遇到的：</p>
+<ul>
+<li><strong>截断后从 user 开始。</strong>如果正好切在一问一答中间，第一条会变成 assistant，有些厂商会报错，模型也会困惑。</li>
+<li><strong>调用失败要撤回提问。</strong>否则历史里会连着出现两条 user。</li>
+<li><strong>完整历史和发送的历史是两回事。</strong><code>history</code> 保留全部，只在发送时裁剪，以后想换裁剪策略也有数据可用。</li>
+</ul>
+<p>聊几轮，观察“本次输入 token”怎样一路上涨。再把 <code>MAX_MESSAGES</code> 改成 2，看它多快忘记你的名字。</p>
+
+<h3>练习：管理历史</h3>
+<pre data-lang="powershell">Copy-Item site/code/s1_03_exercise.py practice/</pre>
+<pre data-lang="powershell">python practice/s1_03_exercise.py</pre>
+<pre data-src="s1_03_exercise.py"></pre>
+<p>通过之后，把 <code>undo</code> 接进聊天程序，做一个 <code>/undo</code> 命令。</p>
+</section>
+
+<section class="observe">
+<h2>检查一下理解</h2>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s1_03_answer.py"></pre></details>
+<div class="quiz" data-answer="3"><p>聊天程序总是忘记自己刚说过的话，但记得用户说的。最可能的原因是？</p>
+<ol><li>上下文窗口满了</li><li>模型太小</li><li>没有把 assistant 的回答追加进历史</li></ol>
+<p class="why">用户的话在、模型的话不在，说明只追加了 user 消息。</p></div>
+<div class="quiz" data-answer="1"><p>你的聊天服务有两台机器做负载均衡，历史保存在 Java 进程的内存里，会怎样？</p>
+<ol><li>下一句话打到另一台机器，历史就丢了</li><li>没问题，模型那边会记住</li><li>没问题，SDK 会自动同步</li></ol>
+<p class="why">这就是你熟悉的会话共享问题，解法也一样：存进数据库或 Redis。第 3-4 课会实现。</p></div>
+</section>

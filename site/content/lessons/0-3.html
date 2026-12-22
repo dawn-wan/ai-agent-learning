@@ -1,0 +1,159 @@
+<p class="lead">你已经会编程了，只需要换一套写法。这一课把 Java 里天天用的东西逐个换成 Python，再指出几个 Java 程序员最容易踩的坑。</p>
+
+<section class="think">
+<h2>对照着看</h2>
+<h3>变量和字符串</h3>
+<div class="compare">
+<pre data-lang="java">
+String name = "小林";
+int count = 3;
+boolean ok = true;
+String s = null;
+
+String msg = String.format(
+    "%s 有 %d 个订单", name, count);
+
+if (s == null &amp;&amp; !ok) { ... }
+</pre>
+<pre data-lang="python">
+name = "小林"
+count = 3
+ok = True
+s = None
+
+msg = f"{name} 有 {count} 个订单"
+
+
+if s is None and not ok: ...
+</pre></div>
+<p>没有分号，没有大括号，<strong>缩进就是代码块</strong>，统一用 4 个空格。变量不用声明类型。</p>
+
+<h3>列表和字典</h3>
+<div class="compare">
+<pre data-lang="java">
+List&lt;String&gt; list = new ArrayList&lt;&gt;();
+list.add("a");
+list.get(0);
+list.size();
+
+Map&lt;String, Integer&gt; map = new HashMap&lt;&gt;();
+map.put("a", 1);
+map.getOrDefault("b", 0);
+map.containsKey("a");
+</pre>
+<pre data-lang="python">
+items = []
+items.append("a")
+items[0]
+len(items)
+
+d = {}
+d["a"] = 1
+d.get("b", 0)
+"a" in d
+</pre></div>
+<p>这两种结构是重中之重。大模型接口收发的数据，全部是“列表里装字典”。</p>
+
+<h3>循环和 Stream</h3>
+<div class="compare">
+<pre data-lang="java">
+for (Order o : orders) {
+    System.out.println(o.getId());
+}
+
+List&lt;String&gt; ids = orders.stream()
+    .filter(Order::isPaid)
+    .map(Order::getId)
+    .toList();
+</pre>
+<pre data-lang="python">
+for o in orders:
+    print(o["id"])
+
+
+
+ids = [o["id"] for o in orders
+       if o["paid"]]
+</pre></div>
+<p>右边这种写法叫<strong>列表推导式</strong>，从中间往两边读：对 orders 里的每个 o，如果已付款，就取它的 id。</p>
+
+<h3>函数和类</h3>
+<div class="compare">
+<pre data-lang="java">
+public class Counter {
+    private int n;
+
+    public Counter(int start) {
+        this.n = start;
+    }
+
+    public int add(int step) {
+        n += step;
+        return n;
+    }
+}
+
+new Counter(0).add(1);
+</pre>
+<pre data-lang="python">
+class Counter:
+    def __init__(self, start=0):
+        self._n = start
+
+    def add(self, step=1):
+        self._n += step
+        return self._n
+
+
+
+
+
+
+Counter().add()
+</pre></div>
+<ul>
+<li><code>__init__</code> 是构造方法；<code>self</code> 就是 <code>this</code>，但必须写在参数里。</li>
+<li>没有 <code>private</code>。名字以下划线开头，表示“内部使用，别碰”，靠自觉。</li>
+<li>没有方法重载，用默认参数代替。函数可以独立存在，不必放进类里。</li>
+</ul>
+</section>
+
+<section class="think">
+<h2>Java 程序员最容易踩的坑</h2>
+<table>
+<tr><th>坑</th><th>会发生什么</th><th>正确写法</th></tr>
+<tr><td><code>def f(items=[])</code></td><td>默认值只创建一次，多次调用共用同一个列表，数据会串</td><td><code>def f(items=None)</code>，函数里再 <code>items = items or []</code></td></tr>
+<tr><td><code>==</code> 和 <code>is</code></td><td>和 Java 相反：<code>==</code> 比较内容，<code>is</code> 比较是不是同一个对象</td><td>比内容用 <code>==</code>；只有判断 None 时用 <code>is None</code></td></tr>
+<tr><td><code>if items:</code></td><td>空列表、空字符串、0、None 都算假</td><td>要区分“空”和“没传”时，写 <code>if items is None</code></td></tr>
+<tr><td><code>7 / 2</code></td><td>结果是 3.5，不是 3</td><td>整除用 <code>7 // 2</code></td></tr>
+<tr><td><code>b = a</code></td><td>和 Java 一样只复制引用，改 b 也会改到 a</td><td>复制列表用 <code>a.copy()</code> 或 <code>a[:]</code>（只复制最外层）</td></tr>
+<tr><td>类型不检查</td><td>传错类型，运行到那一行才报错</td><td>写类型标注，让编辑器提前提醒，下一课讲</td></tr>
+</table>
+</section>
+
+<section class="act">
+<h2>运行，然后自己写</h2>
+<h3>先跑通示例</h3>
+<p>激活虚拟环境后，在项目根目录运行：</p>
+<pre data-lang="powershell">python site/code/s0_03_basics.py</pre>
+<pre data-src="s0_03_basics.py"></pre>
+<p>跑通之后动手改：加一条“小王，消费 50，未付款”的订单，<strong>先猜</strong>每一行输出会怎么变，再运行验证。</p>
+
+<h3>练习：处理对话历史</h3>
+<p>三道小题用的就是大模型对话的真实数据格式，第 1 阶段会直接用到。先把练习文件复制到 <code>practice</code> 目录，在那里改，这样不会影响网页上的原文：</p>
+<pre data-lang="powershell">Copy-Item site/code/s0_03_exercise.py practice/</pre>
+<pre data-lang="powershell">python practice/s0_03_exercise.py</pre>
+<pre data-src="s0_03_exercise.py"></pre>
+</section>
+
+<section class="observe">
+<h2>核对结果</h2>
+<p>三行“通过”都打印出来就完成了。出现 <code>AssertionError</code> 说明那道题的结果还不对，看报错指向哪一行 <code>assert</code>，就知道是哪种情况没处理好。</p>
+<details><summary>参考答案（先自己写完再看）</summary><pre data-src="s0_03_answer.py"></pre></details>
+<div class="quiz" data-answer="2"><p>下面的代码打印什么？<br><code>def add(x, box=[]): box.append(x); return box</code><br>先调用 <code>add(1)</code>，再执行 <code>print(add(2))</code></p>
+<ol><li><code>[2]</code></li><li><code>[1, 2]</code></li><li>报错</li></ol>
+<p class="why">默认的那个列表只在定义函数时创建一次，两次调用用的是同一个。在 Agent 里，这个坑会让一个用户的消息混进另一个用户的对话。</p></div>
+<div class="quiz" data-answer="1"><p>想判断字典里有没有取到值，哪种写法会把“金额为 0”误判成“没有金额”？</p>
+<ol><li><code>if order.get("amount"):</code></li><li><code>if "amount" in order:</code></li><li><code>if order.get("amount") is not None:</code></li></ol>
+<p class="why">0 在 <code>if</code> 里算假，所以第一种写法会漏掉金额为 0 的订单。</p></div>
+</section>
